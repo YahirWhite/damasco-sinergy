@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-[#FDFDFD]">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Damasco Sinergy - Simulador Financiero y Carrito</title>
+    <!-- Cargamos Tailwind CSS v3 desde CDN oficial -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Configuración de la extensión del tema de Tailwind para el diseño corporativo de Damasco Vzla
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        damascoRedMain: '#B42D34',  // Rojo corporativo principal
+                        damascoRedDark: '#93252A',  // Rojo oscuro para cabecera e institucional
+                        damascoBgLight: '#FDFDFD',  // Fondo base claro y elegante
+                        damascoYellow: '#FACC15',   // Amarillo para descuentos y alertas
+                        damascoDarkText: '#1E293B', // Texto oscuro de alta legibilidad
+                        damascoGrayMuted: '#64748B' // Texto secundario
+                    },
+                    boxShadow: {
+                        'damascoCardShadow': '0 8px 30px rgba(0, 0, 0, 0.04)' // Sombras sutiles
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts para Outfit e Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Animación para el LED del indicador de salud de red */
+        @keyframes led-ping {
+            0%, 100% { transform: scale(1); opacity: 0.6; }
+            50% { transform: scale(1.25); opacity: 1; }
+        }
+        .led-active {
+            animation: led-ping 2s infinite ease-in-out;
+        }
+
+        /* Estilo para las burbujas flotantes de confeti al pagar */
+        .confetti-particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            pointer-events: none;
+            border-radius: 50%;
+            animation: confetti-fall 2.5s ease-out forwards;
+        }
+        @keyframes confetti-fall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(400px) rotate(360deg); opacity: 0; }
+        }
+
+        /* Ocultar barra de scroll para estéticas de tarjetas */
+        .scrollbar-none::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-none {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Efecto de pulso en stock crítico regional */
+        @keyframes critical-pulse {
+            0%, 100% { opacity: 0.95; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.03); }
+        }
+        .animate-critical {
+            animation: critical-pulse 1.8s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="h-full text-damascoDarkText font-sans antialiased overflow-hidden flex flex-col bg-damascoBgLight">
+
+    <!-- CINTILLO SUPERIOR ROJO OSCURO CORPORATIVO (Oficial de Damasco Vzla) -->
+    <div class="h-8 bg-damascoRedDark flex items-center justify-center text-center px-4 z-40 shrink-0">
+        <span class="text-white text-[10px] md:text-xs font-bold tracking-wider uppercase">Envío Rápido y Seguro a cualquier rincón del país</span>
+    </div>
+
+    <!-- CABECERA INSTITUCIONAL CON LOGO Y ESTADO DE RED -->
+    <header class="h-20 border-b border-gray-100 bg-white flex items-center justify-between px-8 z-30 shrink-0 shadow-sm">
+        <div class="flex items-center space-x-4">
+            <div class="h-10 w-10 rounded-full bg-gradient-to-tr from-damascoRedMain to-red-500 flex items-center justify-center shadow-md">
+                <span class="text-white font-extrabold text-2xl tracking-tighter">D</span>
+            </div>
+            <div>
+                <h1 class="text-xl font-black tracking-tight text-damascoDarkText">DAMASCO <span class="text-damascoRedMain">SINERGY</span></h1>
+                <p class="text-[9px] text-damascoGrayMuted tracking-widest uppercase font-semibold">Tecnología al servicio de tu hogar</p>
+            </div>
+        </div>
+
+        <!-- Indicador dinámico de estado del backend -->
+        <div id="conn-indicator" class="flex items-center space-x-2 bg-amber-50 border border-amber-200 px-4 py-2 rounded-full transition-all duration-300">
+            <span class="relative flex h-2 w-2">
+                <span class="led-active absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-80"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+            </span>
+            <span id="conn-text" class="text-[10px] font-bold tracking-wider text-amber-600 uppercase">Modo Offline Activo</span>
+        </div>
+    </header>
+
+    <!-- CUERPO PRINCIPAL: SIDEBAR + PANEL CENTRAL DE SIMULACIÓN -->
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- SIDEBAR DE NAVEGACIÓN COMPARTIDO -->
+        <aside class="w-72 border-r border-gray-100 bg-white flex flex-col justify-between shrink-0 py-8 px-4 shadow-sm">
+            <nav class="space-y-2">
+                <!-- Enrutamiento limpio a /chat -->
+                <a href="/chat" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 text-damascoGrayMuted hover:text-damascoRedMain hover:bg-gray-50 border border-transparent">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                    </svg>
+                    <span>Postventa IA</span>
+                </a>
+
+                <!-- Enrutamiento limpio a /scanner -->
+                <a href="/scanner" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 text-damascoGrayMuted hover:text-damascoRedMain hover:bg-gray-50 border border-transparent">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    <span>Escáner AR (Virtual Home)</span>
+                </a>
+
+                <!-- Enrutamiento limpio a /carrito (Activo) -->
+                <a href="/carrito" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 bg-damascoRedMain text-white shadow-md shadow-damascoRedMain/10">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                    <span>Simulador Financiero</span>
+                </a>
+
+                <!-- Enrutamiento limpio a /subasta -->
+                <a href="/subasta" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 text-damascoGrayMuted hover:text-damascoRedMain hover:bg-gray-50 border border-transparent">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                    </svg>
+                    <span>Subastas Open Box</span>
+                </a>
+            </nav>
+
+            <div class="border-t border-gray-100 pt-6">
+                <div class="bg-gray-50 border border-gray-100 rounded-2xl p-4 flex items-center space-x-3">
+                    <div class="h-9 w-9 rounded-full bg-damascoRedMain/10 flex items-center justify-center font-bold text-damascoRedMain text-sm">DM</div>
+                    <div>
+                        <h4 class="text-xs font-bold text-damascoDarkText">Damasco Tech</h4>
+                        <p class="text-[9px] text-damascoGrayMuted font-semibold uppercase">Soporte Sinergy Activo</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- PANEL CENTRAL DE CONTENIDO: SIMULADOR DE CRÉDITO Y CARRITO DE COMPRAS -->
+        <main class="flex-1 overflow-y-auto p-8 relative flex justify-center items-start h-full">
+            <!-- Capa decorativa radial de fondo -->
+            <div class="absolute top-10 right-10 w-[500px] h-[500px] rounded-full bg-red-50/40 blur-[130px] pointer-events-none"></div>
+
+            <div class="w-full max-w-5xl z-10 grid grid-cols-1 lg:grid-cols-3 gap-8 relative pb-20">
+                
+                <!-- COLUMNA IZQUIERDA Y CENTRAL: PRODUCTOS Y REJILLA DE ACCESORIOS (2/3 Ancho) -->
+                <div class="lg:col-span-2 space-y-6">
+                    
+                    <!-- SECCIÓN DE PRODUCTO BASE (Bloqueado) -->
+                    <div class="bg-white border border-gray-100 rounded-3xl p-5 shadow-damascoCardShadow">
+                        <div class="flex items-center justify-between mb-4 border-b border-gray-50 pb-3">
+                            <h2 class="text-sm font-extrabold text-damascoDarkText uppercase tracking-wider">Artículo Base Seleccionado</h2>
+                            <span class="bg-amber-100 border border-amber-200 text-amber-700 text-[9px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider">Bloqueado en Cuotas</span>
+                        </div>
+                        
+                        <!-- INTERACCIÓN 1: Bloque de Producto Base -->
+                        <div class="flex flex-col md:flex-row items-center md:items-start space-y-4 md:space-y-0 md:space-x-5">
+                            <img id="base-prod-image" src="https://images.unsplash.com/photo-1593305841991-05c297ba4575?auto=format&fit=crop&w=300&q=80" alt="Producto Base" class="w-24 h-24 object-cover rounded-2xl border border-gray-100 shrink-0 shadow-sm">
+                            <div class="flex-1 text-center md:text-left">
+                                <h3 id="base-prod-name" class="text-base font-extrabold text-damascoDarkText">Smart TV 43" DA+CO</h3>
+                                <p class="text-xs text-damascoGrayMuted mt-1.5 leading-relaxed">Este equipo tecnológico califica para financiamiento especial mediante nuestro plan Sinergy. Para activar el crédito, la compra consolidada en carrito debe llegar a un mínimo de <strong>$100.00</strong>.</p>
+                                <div class="mt-3.5 flex items-center justify-center md:justify-start space-x-3">
+                                    <span class="text-lg font-black text-damascoRedMain" id="base-prod-price-display">$85.00</span>
+                                    <span class="bg-gray-100 text-damascoDarkText text-[9px] font-bold px-2 py-0.5 rounded-md uppercase">Precio Contado</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- RECOMENDACIÓN INTELIGENTE DE LA IA DAMASCO (Integración del Endpoint API Combos) -->
+                    <div id="ai-combo-suggestion-card" class="bg-gradient-to-r from-red-50/50 to-amber-50/50 border border-red-100 rounded-3xl p-5 shadow-sm hidden">
+                        <div class="flex items-start space-x-4">
+                            <div class="h-10 w-10 rounded-2xl bg-damascoRedMain flex items-center justify-center text-white shrink-0 font-bold shadow-md shadow-damascoRedMain/10">
+                                💡
+                            </div>
+                            <div class="flex-1">
+                                <span class="bg-damascoRedMain text-white text-[8px] font-black tracking-widest px-2.5 py-0.5 rounded-full uppercase">Sugerencia Sinergy AI</span>
+                                <h4 class="text-xs font-black text-damascoDarkText mt-1.5" id="ai-suggested-title">Audífonos Damasco SoundLite</h4>
+                                <p class="text-[11px] text-damascoGrayMuted mt-1" id="ai-suggested-desc">Agrega este producto de $15.00 para completar el monto necesario para el crédito extendido de forma automática.</p>
+                                <button onclick="addAISuggestedProduct()" class="mt-3 bg-damascoRedMain hover:bg-red-700 text-white font-extrabold text-[9px] tracking-wider uppercase px-4 py-2.5 rounded-xl transition-all duration-300 shadow shadow-red-700/10">
+                                    + Agregar Accesorio Sugerido por $15.00
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECCIÓN DE GRID DE ACCESORIOS PARA LLEGAR A LA META -->
+                    <div>
+                        <h2 class="text-sm font-extrabold text-damascoDarkText uppercase tracking-wider mb-4">Accesorios e Inventario de Completación</h2>
+                        
+                        <!-- INTERACCIÓN 2: Grid de Excedentes e Inventario Estancado -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="accessories-grid">
+                            <!-- Los 8 accesorios se inyectan dinámicamente con JS para mantener máxima limpieza de código -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COLUMNA DERECHA: DESGLOSE FINANCIERO Y COMPONENTE CASHEA (1/3 Ancho) -->
+                <div class="lg:col-span-1 space-y-6">
+                    
+                    <!-- RESUMEN DE COMPRA Y HITO DE CRÉDITO -->
+                    <div class="bg-white border border-gray-100 rounded-3xl p-6 shadow-damascoCardShadow">
+                        <h2 class="text-sm font-extrabold text-damascoDarkText uppercase tracking-wider mb-4.5">Resumen del Carrito</h2>
+                        
+                        <!-- Barra de Hito de Crédito -->
+                        <div class="space-y-2.5 mb-5.5">
+                            <!-- INTERACCIÓN 4: Barra de Progreso Hito Crédito -->
+                            <div class="flex justify-between text-xs font-bold">
+                                <span class="text-damascoGrayMuted">Hito Crédito ($100.00)</span>
+                                <span class="text-damascoRedMain" id="progress-percent-label">85%</span>
+                            </div>
+                            <div class="w-full h-3.5 bg-gray-100 rounded-full overflow-hidden p-0.5 border border-gray-50 shadow-inner">
+                                <div id="progress-bar-fill" class="h-full rounded-full bg-gradient-to-r from-amber-500 to-emerald-500 transition-all duration-500 shadow-inner" style="width: 85%"></div>
+                            </div>
+                            <p class="text-[9px] text-damascoGrayMuted leading-normal" id="progress-remaining-text">Te faltan $15.00 en tu carrito para liberar el cupo y pagar en cuotas.</p>
+                        </div>
+
+                        <!-- INTERACCIÓN 5: Alerta de Estado Financiero Fluida -->
+                        <div id="financial-state-banner" class="bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold p-3.5 rounded-2xl text-center leading-normal mb-5">
+                            ⚠️ Saldo insuficiente para crédito extendido. Agrega accesorios de completación.
+                        </div>
+
+                        <!-- Detalles de Cuentas -->
+                        <div class="space-y-3 border-t border-b border-gray-50 py-4 text-xs font-semibold">
+                            <div class="flex justify-between text-damascoGrayMuted">
+                                <span>Subtotal Artículos:</span>
+                                <span class="text-damascoDarkText" id="cart-subtotal">$85.00</span>
+                            </div>
+                            <div class="flex justify-between text-damascoGrayMuted">
+                                <span>IVA Oficial (16%):</span>
+                                <span class="text-damascoDarkText" id="cart-iva">$13.60</span>
+                            </div>
+                            <div class="flex justify-between text-damascoGrayMuted hidden" id="discount-row">
+                                <span class="text-emerald-600">Cupón SINERGY2026 (-5%):</span>
+                                <span class="text-emerald-600" id="cart-discount">-$4.93</span>
+                            </div>
+                            <div class="flex justify-between text-base font-black pt-1">
+                                <span class="text-damascoDarkText">Total Neto:</span>
+                                <span class="text-damascoRedMain" id="cart-total">$98.60</span>
+                            </div>
+                        </div>
+
+                        <!-- INTERACCIÓN 9: Validador de Cupones Promocionales -->
+                        <div class="mt-4">
+                            <label class="text-[10px] font-bold text-damascoDarkText uppercase tracking-wider block mb-2">Código Promocional</label>
+                            <div class="flex space-x-2">
+                                <input type="text" id="coupon-input" placeholder="Ej: SINERGY2026" class="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-damascoDarkText uppercase placeholder-gray-400 focus:outline-none focus:border-damascoRedMain focus:bg-white transition-all">
+                                <button onclick="validateCoupon()" class="bg-gray-100 hover:bg-gray-200 text-damascoDarkText font-bold text-xs px-4 rounded-xl transition-all">Validar</button>
+                            </div>
+                            <p id="coupon-message" class="text-[9px] font-bold mt-1.5 hidden"></p>
+                        </div>
+                    </div>
+
+                    <!-- MÓDULO CASHEA Y CRÉDITO SINERGY -->
+                    <div id="credit-simulation-box" class="bg-white border border-gray-100 rounded-3xl p-6 shadow-damascoCardShadow opacity-50 pointer-events-none transition-opacity duration-300">
+                        <div class="flex items-center space-x-3 mb-4.5">
+                            <div class="w-7 h-7 rounded-lg bg-emerald-500 text-white flex items-center justify-center font-black text-xs shadow shadow-emerald-500/20">C</div>
+                            <div>
+                                <h3 class="text-xs font-black text-damascoDarkText uppercase tracking-wider">Esquema de Financiamiento</h3>
+                                <p class="text-[9px] text-[#10B981] font-bold uppercase tracking-wider">Crédito Damasco + Cashea</p>
+                            </div>
+                        </div>
+
+                        <!-- INTERACCIÓN 7: Selector de Niveles Cashea -->
+                        <div class="mb-5">
+                            <label class="text-[10px] font-black text-damascoDarkText uppercase tracking-wider block mb-2.5">Tu Nivel de Cliente</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button onclick="changeCasheaLevel(1)" id="level-btn-1" class="level-btn bg-emerald-500 text-white text-[10px] font-bold py-2.5 rounded-xl border border-emerald-500 transition-all shadow-sm">Nivel 1</button>
+                                <button onclick="changeCasheaLevel(2)" id="level-btn-2" class="level-btn bg-gray-50 text-damascoDarkText text-[10px] font-bold py-2.5 rounded-xl border border-gray-100 hover:bg-gray-100 transition-all">Nivel 2</button>
+                                <button onclick="changeCasheaLevel(3)" id="level-btn-3" class="level-btn bg-gray-50 text-damascoDarkText text-[10px] font-bold py-2.5 rounded-xl border border-gray-100 hover:bg-gray-100 transition-all">Nivel 3</button>
+                            </div>
+                            <p class="text-[9px] text-damascoGrayMuted mt-2" id="level-desc">Nivel 1: Financiamiento a corto plazo (<strong>3 cuotas</strong>).</p>
+                        </div>
+
+                        <!-- INTERACCIÓN 6: Slider de Inicial Personalizada -->
+                        <div class="mb-6 space-y-2.5">
+                            <div class="flex justify-between text-xs font-bold">
+                                <span class="text-damascoGrayMuted">Pago Inicial:</span>
+                                <span class="text-emerald-600" id="down-payment-label">30%</span>
+                            </div>
+                            <input type="range" min="25" max="50" value="30" step="5" id="down-payment-slider" oninput="adjustDownPayment(this.value)" class="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                            <div class="flex justify-between text-[9px] text-damascoGrayMuted font-bold">
+                                <span>Mínimo: 25%</span>
+                                <span>Máximo: 50%</span>
+                            </div>
+                        </div>
+
+                        <!-- Desglose de Cuotas -->
+                        <div class="bg-gray-50 border border-gray-100 p-4 rounded-2xl text-xs space-y-3.5 mb-6.5 font-semibold">
+                            <div class="flex justify-between">
+                                <span class="text-damascoGrayMuted">Pago Hoy (Inicial):</span>
+                                <strong class="text-damascoDarkText" id="calc-down-payment">$29.58</strong>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-damascoGrayMuted">Monto Financiado:</span>
+                                <strong class="text-damascoDarkText" id="calc-financed-amount">$69.02</strong>
+                            </div>
+                            <div class="flex justify-between border-t border-dashed border-gray-200 pt-3">
+                                <span class="text-damascoDarkText font-bold" id="installments-count-label">3 Cuotas de:</span>
+                                <strong class="text-emerald-600 text-sm font-black" id="calc-installment-val">$23.01</strong>
+                            </div>
+                        </div>
+
+                        <!-- INTERACCIÓN 10: Botón Deslizante 'Slide-to-Pay' -->
+                        <div class="relative w-full h-14 bg-gray-100 border border-gray-200 rounded-full p-1.5 select-none overflow-hidden" id="slide-container">
+                            <!-- Text overlay -->
+                            <div class="absolute inset-0 flex items-center justify-center text-[10px] font-black uppercase text-damascoGrayMuted tracking-wider pointer-events-none" id="slide-text">
+                                Desliza para Financiar
+                            </div>
+                            
+                            <!-- Draggable handle -->
+                            <div id="slide-handle" class="absolute left-1.5 top-1.5 bottom-1.5 w-11 rounded-full bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-white cursor-grab active:cursor-grabbing shadow-md transition-shadow hover:shadow-lg z-10">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL DE PAGO EXPOSITIVO EXITOSO -->
+    <div id="checkout-success-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white border border-gray-100 rounded-3xl p-6.5 max-w-sm w-full shadow-2xl text-center transform scale-95 transition-transform duration-300 relative overflow-hidden">
+            <!-- Capa de brillo superior -->
+            <div class="absolute -top-12 -left-12 w-28 h-28 rounded-full bg-emerald-50 blur-xl"></div>
+            
+            <div class="w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 mx-auto mb-4.5 shadow-inner">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                </svg>
+            </div>
+            
+            <h3 class="text-base font-extrabold text-damascoDarkText tracking-wide">¡Plan de Crédito Habilitado!</h3>
+            <p class="text-xs text-damascoGrayMuted mt-1.5 leading-relaxed">Tu solicitud de financiamiento Sinergy ha sido aprobada por la Corporación Damasco.</p>
+            
+            <div class="bg-gray-50 border border-gray-100 rounded-xl p-3.5 my-4.5 text-[10px] text-left space-y-1.5">
+                <p class="text-damascoDarkText">Código de Compra: <strong class="text-damascoRedMain">#SIN-2026-8947</strong></p>
+                <p class="text-damascoDarkText">Pago Inicial Hoy: <strong id="modal-down-payment">$0.00</strong></p>
+                <p class="text-damascoDarkText">Financiamiento: <strong id="modal-installments">3 cuotas de $0.00</strong></p>
+                <p class="text-damascoDarkText">Punto de Retiro: <strong>Sede Las Mercedes, Caracas</strong></p>
+            </div>
+            
+            <button onclick="closeSuccessModal()" class="w-full bg-damascoRedMain hover:bg-red-700 text-white font-extrabold text-xs tracking-wider uppercase py-3.5 rounded-2xl transition-colors duration-200 shadow-md shadow-red-700/10">
+                Aceptar y Finalizar
+            </button>
+        </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- MOTOR JAVASCRIPT: LÓGICA DE LAS 10 INTERACCIONES DINÁMICAS -->
+    <!-- ================================================================= -->
+    <script>
+        // Configuración y variables de estado financiero
+        const API_BASE = 'http://127.0.0.1:8000';
+        let isOnline = false;
+
+        // Datos del producto base (TV de $85.00 u obtenido del simulador/escáner AR)
+        let baseProduct = {
+            id: 'tv_43',
+            name: 'Smart TV 43" DA+CO',
+            price: 85.00,
+            image: 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?auto=format&fit=crop&w=300&q=80'
+        };
+
+        // Inventario de accesorios disponibles para comprar (6 a 8 ítems para la rejilla)
+        const ACCESSORIES = [
+            { id: 'acc_volt', name: 'Protector de Voltaje Premium', price: 15.00, image: 'https://images.unsplash.com/photo-1585776245991-cf89dd7fc73a?auto=format&fit=crop&w=150&q=80', isCritical: true },
+            { id: 'acc_soporte', name: 'Soporte de Pared Articulado', price: 20.00, image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=150&q=80', isCritical: true },
+            { id: 'acc_hdmi', name: 'Cable HDMI 2.1 Ultra Gold', price: 10.00, image: 'https://images.unsplash.com/photo-1558244661-d248897f7bc4?auto=format&fit=crop&w=150&q=80', isCritical: false },
+            { id: 'acc_audio', name: 'Audífonos Damasco SoundLite', price: 15.00, image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=150&q=80', isCritical: true },
+            { id: 'acc_limp', name: 'Kit de Limpieza Pantallas VIP', price: 8.00, image: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=150&q=80', isCritical: false },
+            { id: 'acc_soundbar', name: 'Barra de Sonido Compacta', price: 45.00, image: 'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?auto=format&fit=crop&w=150&q=80', isCritical: true },
+            { id: 'acc_reg', name: 'Regulador de Voltaje Pro', price: 25.00, image: 'https://images.unsplash.com/photo-1563770660941-20978e870e26?auto=format&fit=crop&w=150&q=80', isCritical: false },
+            { id: 'acc_control', name: 'Control Universal Smart', price: 12.00, image: 'https://images.unsplash.com/photo-1564758596254-8e7c2a71f00b?auto=format&fit=crop&w=150&q=80', isCritical: false }
+        ];
+
+        // Cantidad seleccionada en el carrito por cada accesorio
+        let cartQuantities = {};
+        ACCESSORIES.forEach(item => {
+            cartQuantities[item.id] = 0;
+        });
+
+        // Configuración de Cashea y Crédito
+        let casheaLevel = 1; // 1, 2, 3
+        let downPaymentPercent = 30; // Porcentaje de inicial (25% a 50%)
+        let hasCouponApplied = false;
+
+        // --- GESTOR DE CONEXIÓN A LA API DE FASTAPI ---
+        async function runHealthCheck() {
+            const indicator = document.getElementById('conn-indicator');
+            const text = document.getElementById('conn-text');
+            try {
+                const res = await fetch(API_BASE + '/');
+                if (res.ok) {
+                    isOnline = true;
+                    indicator.className = "flex items-center space-x-2 bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-full transition-all duration-300";
+                    text.textContent = "Server Online";
+                    text.className = "text-[10px] font-bold tracking-wider text-emerald-600 uppercase";
+                }
+            } catch (e) {
+                isOnline = false;
+                indicator.className = "flex items-center space-x-2 bg-amber-50 border border-amber-200 px-4 py-2 rounded-full transition-all duration-300";
+                text.textContent = "Modo Offline Activo";
+                text.className = "text-[10px] font-bold tracking-wider text-amber-600 uppercase";
+            }
+        }
+
+        // --- CARGAR DATOS INYECTADOS POR EL ESCÁNER AR ---
+        function loadInjectedProduct() {
+            const injId = sessionStorage.getItem('injected_product_id');
+            const injName = sessionStorage.getItem('injected_product_name');
+            const injPrice = sessionStorage.getItem('injected_product_price');
+
+            if (injId && injName && injPrice) {
+                baseProduct.id = injId;
+                baseProduct.name = injName;
+                baseProduct.price = parseFloat(injPrice);
+                
+                // Mapeo de fotos rápidas según el escáner
+                if (injId === 'nevera') {
+                    baseProduct.image = 'https://images.unsplash.com/photo-1571175432267-efb929ca8c8a?auto=format&fit=crop&w=300&q=80';
+                } else if (injId === 'aire') {
+                    baseProduct.image = 'https://images.unsplash.com/photo-1585338107529-13afc5f02586?auto=format&fit=crop&w=300&q=80';
+                } else if (injId === 'laptop') {
+                    baseProduct.image = 'https://images.unsplash.com/photo-1496181130204-7552cc14b1e0?auto=format&fit=crop&w=300&q=80';
+                } else if (injId === 'microondas') {
+                    baseProduct.image = 'https://images.unsplash.com/photo-1574269909862-7e1d70bb8078?auto=format&fit=crop&w=300&q=80';
+                }
+                
+                // Actualizar interfaz con el nuevo producto base
+                document.getElementById('base-prod-name').textContent = baseProduct.name;
+                document.getElementById('base-prod-image').src = baseProduct.image;
+                document.getElementById('base-prod-price-display').textContent = `$${baseProduct.price.toFixed(2)}`;
+            }
+        }
+
+        // --- INTERACCIÓN 2: Renderizar Dinámicamente la Rejilla de Accesorios ---
+        function renderAccessories() {
+            const grid = document.getElementById('accessories-grid');
+            grid.innerHTML = ''; // Limpiar contenedor
+            
+            ACCESSORIES.forEach(item => {
+                const qty = cartQuantities[item.id];
+                
+                // Crear tarjeta del accesorio
+                const card = document.createElement('div');
+                card.className = "bg-white border border-gray-100 rounded-2xl p-4 flex items-center justify-between shadow-sm transition-all duration-300 hover:border-gray-200 relative overflow-hidden";
+                
+                // Etiqueta de Stock Crítico (Interacción 8)
+                let criticalTag = '';
+                if (item.isCritical) {
+                    criticalTag = `
+                        <div id="stock-tag-${item.id}" class="absolute -right-16 -top-1 bg-amber-500 text-white text-[7px] font-black uppercase py-1 px-16 rotate-45 tracking-widest animate-critical z-0">
+                            Últimas Unidades
+                        </div>
+                    `;
+                }
+
+                card.innerHTML = `
+                    ${criticalTag}
+                    <div class="flex items-center space-x-3.5 z-10">
+                        <img src="${item.image}" alt="${item.name}" class="w-14 h-14 object-cover rounded-xl border border-gray-50 shrink-0">
+                        <div>
+                            <h4 class="text-xs font-bold text-damascoDarkText max-w-[140px] leading-tight">${item.name}</h4>
+                            <p class="text-xs font-black text-damascoRedMain mt-1">$${item.price.toFixed(2)}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- INTERACCIÓN 3: Adición y Sustracción Incremental -->
+                    <div class="flex items-center space-x-2 bg-gray-50 border border-gray-100 rounded-xl p-1 shrink-0 z-10">
+                        <button onclick="decrementQuantity('${item.id}')" class="w-7 h-7 rounded-lg bg-white border border-gray-100 flex items-center justify-center hover:bg-gray-100 font-extrabold text-xs text-damascoDarkText focus:outline-none transition-all">-</button>
+                        <span id="qty-label-${item.id}" class="w-6 text-center text-xs font-black text-damascoDarkText">${qty}</span>
+                        <button onclick="incrementQuantity('${item.id}')" class="w-7 h-7 rounded-lg bg-white border border-gray-100 flex items-center justify-center hover:bg-gray-100 font-extrabold text-xs text-damascoDarkText focus:outline-none transition-all">+</button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // --- CONTROLADORES DE CANTIDADES (Interacción 3) ---
+        function incrementQuantity(id) {
+            cartQuantities[id]++;
+            document.getElementById(`qty-label-${id}`).textContent = cartQuantities[id];
+            
+            // Destellar la etiqueta de stock crítico si corresponde
+            const tag = document.getElementById(`stock-tag-${id}`);
+            if (tag) {
+                tag.classList.replace('bg-amber-500', 'bg-red-600');
+                setTimeout(() => {
+                    if (tag) tag.classList.replace('bg-red-600', 'bg-amber-500');
+                }, 400);
+            }
+            
+            recalculateTotals();
+        }
+
+        function decrementQuantity(id) {
+            if (cartQuantities[id] > 0) {
+                cartQuantities[id]--;
+                document.getElementById(`qty-label-${id}`).textContent = cartQuantities[id];
+                recalculateTotals();
+            }
+        }
+
+        // --- RECOMENDACIÓN INTELIGENTE: Query a API /api/combos ---
+        async function fetchAIComboRecommendation() {
+            const card = document.getElementById('ai-combo-suggestion-card');
+            
+            // Si el precio base ya es mayor de 100, no requerimos sugerencias para completación
+            if (baseProduct.price >= 100.0) {
+                card.classList.add('hidden');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/api/combos?current_price=${baseProduct.price}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    if (data.suggested_product) {
+                        document.getElementById('ai-suggested-title').textContent = data.suggested_product.name;
+                        document.getElementById('ai-suggested-desc').textContent = `${data.suggested_product.description} (Categoría: ${data.suggested_product.category})`;
+                        card.classList.remove('hidden');
+                    } else {
+                        card.classList.add('hidden');
+                    }
+                }
+            } catch (err) {
+                // Fallback Offline: Si estamos offline, simulamos la llamada del backend localmente
+                if (baseProduct.price === 85.00) {
+                    document.getElementById('ai-suggested-title').textContent = "Audífonos Damasco SoundLite";
+                    document.getElementById('ai-suggested-desc').textContent = "Agrega este artículo de $15.00 para activar tu línea de crédito instantánea al llegar a $100. (Offline Mode)";
+                    card.classList.remove('hidden');
+                } else {
+                    card.classList.add('hidden');
+                }
+            }
+        }
+
+        // Agregar el producto sugerido por IA directamente
+        function addAISuggestedProduct() {
+            // Buscamos los audífonos en ACCESSORIES (id: acc_audio) para incrementarlos
+            incrementQuantity('acc_audio');
+            // Ocultar tarjeta sugerida puesto que ya se añadió
+            document.getElementById('ai-combo-suggestion-card').classList.add('hidden');
+        }
+
+        // --- RECALCULAR TOTALES DE FACTURACIÓN (Interacciones 4, 5, 6, 7 & 9) ---
+        function recalculateTotals() {
+            let accessoriesSum = 0;
+            ACCESSORIES.forEach(item => {
+                accessoriesSum += cartQuantities[item.id] * item.price;
+            });
+
+            const subtotalVal = baseProduct.price + accessoriesSum;
+            const ivaVal = subtotalVal * 0.16;
+            
+            let discountVal = 0;
+            if (hasCouponApplied) {
+                discountVal = (subtotalVal + ivaVal) * 0.05;
+                document.getElementById('discount-row').classList.remove('hidden');
+                document.getElementById('cart-discount').textContent = `-$${discountVal.toFixed(2)}`;
+            } else {
+                document.getElementById('discount-row').classList.add('hidden');
+            }
+
+            const totalVal = (subtotalVal + ivaVal) - discountVal;
+
+            // Actualizar textos en pantalla
+            document.getElementById('cart-subtotal').textContent = `$${subtotalVal.toFixed(2)}`;
+            document.getElementById('cart-iva').textContent = `$${ivaVal.toFixed(2)}`;
+            document.getElementById('cart-total').textContent = `$${totalVal.toFixed(2)}`;
+
+            // --- INTERACCIÓN 4: Barra de Hito de Crédito ---
+            const targetMin = 100.00;
+            const progressPercent = Math.min(100, Math.round((subtotalVal / targetMin) * 100));
+            document.getElementById('progress-percent-label').textContent = `${progressPercent}%`;
+            document.getElementById('progress-bar-fill').style.width = `${progressPercent}%`;
+
+            const diffRemaining = targetMin - subtotalVal;
+            const remText = document.getElementById('progress-remaining-text');
+            if (diffRemaining > 0) {
+                remText.innerHTML = `Te faltan <strong>$${diffRemaining.toFixed(2)}</strong> en tu carrito para liberar el cupo y pagar en cuotas.`;
+            } else {
+                remText.innerHTML = `<span class="text-emerald-600 font-extrabold">¡Hito de Crédito Alcanzado! Habilitando simulador Cashea.</span>`;
+            }
+
+            // --- INTERACCIÓN 5: Alerta de Estado Financiero Fluida ---
+            const stateBanner = document.getElementById('financial-state-banner');
+            const creditBox = document.getElementById('credit-simulation-box');
+
+            if (subtotalVal >= targetMin) {
+                stateBanner.className = "bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold p-3.5 rounded-2xl text-center leading-normal mb-5";
+                stateBanner.innerHTML = "✅ Plan de 12 cuotas Cashea habilitado (¡Cupo de crédito activo!)";
+                creditBox.classList.remove('opacity-50', 'pointer-events-none');
+            } else {
+                stateBanner.className = "bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold p-3.5 rounded-2xl text-center leading-normal mb-5";
+                stateBanner.innerHTML = `⚠️ Saldo insuficiente para crédito extendido ($${diffRemaining.toFixed(2)} faltantes para habilitar cuotas)`;
+                creditBox.classList.add('opacity-50', 'pointer-events-none');
+            }
+
+            // --- RECALCULAR PLAN DE CUOTAS SIMULADO (Interacción 6 y 7) ---
+            let numInstallments = 3;
+            if (casheaLevel === 1) numInstallments = 3;
+            else if (casheaLevel === 2) numInstallments = 6;
+            else if (casheaLevel === 3) numInstallments = 12;
+
+            const downPaymentAmount = totalVal * (downPaymentPercent / 100);
+            const financedAmount = totalVal - downPaymentAmount;
+            const installmentVal = financedAmount / numInstallments;
+
+            // Inyectar en elementos visuales
+            document.getElementById('down-payment-label').textContent = `${downPaymentPercent}%`;
+            document.getElementById('calc-down-payment').textContent = `$${downPaymentAmount.toFixed(2)}`;
+            document.getElementById('calc-financed-amount').textContent = `$${financedAmount.toFixed(2)}`;
+            
+            document.getElementById('installments-count-label').textContent = `${numInstallments} Cuotas de:`;
+            document.getElementById('calc-installment-val').textContent = `$${installmentVal.toFixed(2)}`;
+
+            // Sincronizar con el modal de checkout exitoso
+            document.getElementById('modal-down-payment').textContent = `$${downPaymentAmount.toFixed(2)}`;
+            document.getElementById('modal-installments').textContent = `${numInstallments} cuotas de $${installmentVal.toFixed(2)} mensuales`;
+        }
+
+        // --- INTERACCIÓN 7: Selector de Niveles Cashea ---
+        function changeCasheaLevel(level) {
+            casheaLevel = level;
+            
+            // Alternar colores activos de los botones
+            const buttons = document.querySelectorAll('.level-btn');
+            buttons.forEach(btn => {
+                btn.className = "level-btn bg-gray-50 text-damascoDarkText text-[10px] font-bold py-2.5 rounded-xl border border-gray-100 hover:bg-gray-100 transition-all";
+            });
+
+            document.getElementById(`level-btn-${level}`).className = "level-btn bg-emerald-500 text-white text-[10px] font-bold py-2.5 rounded-xl border border-emerald-500 transition-all shadow-sm";
+
+            // Cambiar descripción de nivel
+            const levelDesc = document.getElementById('level-desc');
+            if (level === 1) {
+                levelDesc.innerHTML = "Nivel 1: Financiamiento a corto plazo (<strong>3 cuotas</strong>).";
+            } else if (level === 2) {
+                levelDesc.innerHTML = "Nivel 2: Financiamiento extendido intermedio (<strong>6 cuotas</strong>).";
+            } else if (level === 3) {
+                levelDesc.innerHTML = "Nivel 3: Acceso al beneficio Premium corporativo (<strong>12 cuotas</strong>).";
+            }
+
+            recalculateTotals();
+        }
+
+        // --- INTERACCIÓN 6: Ajustar Pago Inicial con Slider ---
+        function adjustDownPayment(val) {
+            downPaymentPercent = parseInt(val);
+            recalculateTotals();
+        }
+
+        // --- INTERACCIÓN 9: Validador de Cupones Promocionales ---
+        function validateCoupon() {
+            const input = document.getElementById('coupon-input');
+            const msg = document.getElementById('coupon-message');
+
+            if (input.value.trim().toUpperCase() === 'SINERGY2026') {
+                hasCouponApplied = true;
+                msg.className = "text-[9px] font-bold mt-1.5 text-emerald-600";
+                msg.textContent = "✓ Cupón SINERGY2026 activado: 5% de descuento sobre el subtotal neto.";
+                msg.classList.remove('hidden');
+                recalculateTotals();
+            } else {
+                hasCouponApplied = false;
+                msg.className = "text-[9px] font-bold mt-1.5 text-red-500";
+                msg.textContent = "Código de cupón inválido. Intenta de nuevo.";
+                msg.classList.remove('hidden');
+                recalculateTotals();
+            }
+        }
+
+        // --- INTERACCIÓN 10: Botón Deslizante 'Slide-to-Pay' ---
+        function setupSlideToPay() {
+            const handle = document.getElementById('slide-handle');
+            const container = document.getElementById('slide-container');
+            const text = document.getElementById('slide-text');
+            
+            let isDragging = false;
+            let startX = 0;
+            let currentX = 0;
+            let maxSlide = container.clientWidth - handle.clientWidth - 12; // Bordes padding
+
+            // Manejador de eventos mouse
+            handle.addEventListener('mousedown', (e) => {
+                const subtotalVal = baseProduct.price + ACCESSORIES.reduce((acc, item) => acc + (cartQuantities[item.id] * item.price), 0);
+                if (subtotalVal < 100.0) return; // Bloqueado si es menor de 100
+                isDragging = true;
+                startX = e.clientX;
+                handle.style.transition = 'none';
+            });
+
+            // Manejador de eventos táctiles
+            handle.addEventListener('touchstart', (e) => {
+                const subtotalVal = baseProduct.price + ACCESSORIES.reduce((acc, item) => acc + (cartQuantities[item.id] * item.price), 0);
+                if (subtotalVal < 100.0) return;
+                isDragging = true;
+                startX = e.touches[0].clientX;
+                handle.style.transition = 'none';
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                let diff = e.clientX - startX;
+                currentX = Math.max(0, Math.min(maxSlide, diff));
+                handle.style.transform = `translateX(${currentX}px)`;
+                
+                // Opacidad progresiva de texto
+                text.style.opacity = 1 - (currentX / maxSlide);
+            });
+
+            window.addEventListener('touchmove', (e) => {
+                if (!isDragging) return;
+                let diff = e.touches[0].clientX - startX;
+                currentX = Math.max(0, Math.min(maxSlide, diff));
+                handle.style.transform = `translateX(${currentX}px)`;
+                text.style.opacity = 1 - (currentX / maxSlide);
+            });
+
+            window.addEventListener('mouseup', () => {
+                if (!isDragging) return;
+                isDragging = false;
+                
+                if (currentX >= maxSlide * 0.9) {
+                    // Completado con éxito
+                    handle.style.transform = `translateX(${maxSlide}px)`;
+                    detonateSuccessCheckout();
+                } else {
+                    // Regresar a inicio
+                    handle.style.transition = 'transform 0.3s ease-out';
+                    handle.style.transform = 'translateX(0px)';
+                    text.style.opacity = 1;
+                }
+            });
+
+            window.addEventListener('touchend', () => {
+                if (!isDragging) return;
+                isDragging = false;
+                
+                if (currentX >= maxSlide * 0.9) {
+                    handle.style.transform = `translateX(${maxSlide}px)`;
+                    detonateSuccessCheckout();
+                } else {
+                    handle.style.transition = 'transform 0.3s ease-out';
+                    handle.style.transform = 'translateX(0px)';
+                    text.style.opacity = 1;
+                }
+            });
+        }
+
+        // Ejecutar compra y confeti
+        function detonateSuccessCheckout() {
+            document.getElementById('checkout-success-modal').classList.remove('hidden');
+            triggerConfetti();
+        }
+
+        function closeSuccessModal() {
+            document.getElementById('checkout-success-modal').classList.add('hidden');
+            
+            // Reiniciar barra deslizadora
+            const handle = document.getElementById('slide-handle');
+            const text = document.getElementById('slide-text');
+            handle.style.transition = 'transform 0.3s ease-out';
+            handle.style.transform = 'translateX(0px)';
+            text.style.opacity = 1;
+        }
+
+        // Generador de Confeti Visual (Simulación de fuegos artificiales de la UI)
+        function triggerConfetti() {
+            const colors = ['#B42D34', '#93252A', '#FACC15', '#10B981', '#0EA5E9'];
+            for (let i = 0; i < 60; i++) {
+                const p = document.createElement('div');
+                p.className = 'confetti-particle';
+                p.style.left = `${Math.random() * 100}%`;
+                p.style.top = `${Math.random() * 20}%`;
+                p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                p.style.transform = `scale(${0.4 + Math.random() * 0.8})`;
+                document.body.appendChild(p);
+
+                // Eliminar después de finalizar animación
+                setTimeout(() => p.remove(), 2500);
+            }
+        }
+
+        // --- INICIALIZACIÓN ---
+        window.addEventListener('DOMContentLoaded', () => {
+            runHealthCheck();
+            setInterval(runHealthCheck, 5000);
+            
+            loadInjectedProduct();
+            renderAccessories();
+            recalculateTotals();
+            fetchAIComboRecommendation();
+            setupSlideToPay();
+        });
+    </script>
+</body>
+</html>

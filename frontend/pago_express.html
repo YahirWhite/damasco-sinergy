@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-[#FDFDFD]">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Damasco Sinergy - Pago Express R4 (Pitch Board)</title>
+    <!-- Cargamos Tailwind CSS v3 desde su CDN oficial -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Configuración de la extensión del tema de Tailwind para el diseño corporativo de Damasco Vzla
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        damascoRedMain: '#B42D34',  // Rojo institucional corporativo principal
+                        damascoRedDark: '#93252A',  // Rojo oscuro para el cintillo superior
+                        damascoBgLight: '#FDFDFD',  // Fondo base claro del portal
+                        damascoYellow: '#FACC15',   // Amarillo para alertas y llamadas de atención
+                        damascoDarkText: '#1E293B', // Color de fuente principal
+                        damascoGrayMuted: '#64748B' // Color de fuente secundaria
+                    },
+                    boxShadow: {
+                        'damascoCardShadow': '0 8px 30px rgba(0, 0, 0, 0.04)', // Sombra suave oficial
+                        'phoneShadow': '0 25px 50px -12px rgba(0, 0, 0, 0.15)'   // Sombra de los mockups
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts para Outfit e Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Animación para el LED del indicador de salud */
+        @keyframes led-ping {
+            0%, 100% { transform: scale(1); opacity: 0.6; }
+            50% { transform: scale(1.25); opacity: 1; }
+        }
+        .led-active {
+            animation: led-ping 2s infinite ease-in-out;
+        }
+
+        /* Ondas de audio animadas para el micrófono */
+        @keyframes wave-bounce {
+            0%, 100% { transform: scaleY(0.3); }
+            50% { transform: scaleY(1); }
+        }
+        .wave-bar {
+            animation: wave-bounce 1s infinite ease-in-out;
+        }
+        .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+        .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+        .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+
+        /* Animación de escaneo láser sobre la huella */
+        @keyframes laser-scan {
+            0% { top: 0%; opacity: 0.2; }
+            50% { top: 100%; opacity: 1; }
+            100% { top: 0%; opacity: 0.2; }
+        }
+        .laser-line {
+            animation: laser-scan 1.5s linear infinite;
+        }
+
+        /* Animación parpadeante para simular errores caóticos */
+        @keyframes err-pulse {
+            0%, 100% { border-color: #EF4444; background-color: rgba(239, 68, 68, 0.05); }
+            50% { border-color: #F87171; background-color: rgba(239, 68, 68, 0.15); }
+        }
+        .input-error-pulse {
+            animation: err-pulse 0.4s infinite ease-in-out;
+        }
+
+        /* Escalado de fuentes y colores de alto contraste para el Modo Senior */
+        .senior-mode-active .senior-scalable-title {
+            font-size: 1.5rem !important; /* Aumentado ~30% */
+            line-height: 2rem !important;
+        }
+        .senior-mode-active .senior-scalable-text {
+            font-size: 1.15rem !important;
+            line-height: 1.6rem !important;
+            color: #000000 !important;
+            font-weight: 700 !important;
+        }
+        .senior-mode-active .senior-scalable-label {
+            font-size: 1.05rem !important;
+            font-weight: 800 !important;
+            color: #000000 !important;
+        }
+        .senior-mode-active .senior-scalable-btn {
+            padding-top: 1.25rem !important;
+            padding-bottom: 1.25rem !important;
+            font-size: 1.2rem !important;
+        }
+
+        /* Animación de caída de confeti para la transacción exitosa */
+        .confetti-particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            pointer-events: none;
+            border-radius: 50%;
+            animation: confetti-fall 2.5s ease-out forwards;
+        }
+        @keyframes confetti-fall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(400px) rotate(360deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="h-full text-damascoDarkText font-sans antialiased overflow-hidden flex flex-col bg-damascoBgLight">
+
+    <!-- CINTILLO SUPERIOR ROJO OSCURO CORPORATIVO -->
+    <div class="h-8 bg-damascoRedDark flex items-center justify-center text-center px-4 z-40 shrink-0">
+        <span class="text-white text-[10px] md:text-xs font-bold tracking-wider uppercase">Envío Rápido y Seguro a cualquier rincón del país</span>
+    </div>
+
+    <!-- CABECERA INSTITUCIONAL CON LOGO Y ESTADO DE RED -->
+    <header class="h-20 border-b border-gray-100 bg-white flex items-center justify-between px-8 z-30 shrink-0 shadow-sm">
+        <div class="flex items-center space-x-4">
+            <div class="h-10 w-10 rounded-full bg-gradient-to-tr from-damascoRedMain to-red-500 flex items-center justify-center shadow-md">
+                <span class="text-white font-extrabold text-2xl tracking-tighter">D</span>
+            </div>
+            <div>
+                <h1 class="text-xl font-black tracking-tight text-damascoDarkText">DAMASCO <span class="text-damascoRedMain">SINERGY</span></h1>
+                <p class="text-[9px] text-damascoGrayMuted tracking-widest uppercase font-semibold">Tecnología al servicio de tu hogar</p>
+            </div>
+        </div>
+
+        <!-- Indicador dinámico de estado del backend -->
+        <div id="conn-indicator" class="flex items-center space-x-2 bg-amber-50 border border-amber-200 px-4 py-2 rounded-full transition-all duration-300">
+            <span class="relative flex h-2 w-2">
+                <span class="led-active absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-80"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+            </span>
+            <span id="conn-text" class="text-[10px] font-bold tracking-wider text-amber-600 uppercase">Modo Offline Activo</span>
+        </div>
+    </header>
+
+    <!-- CUERPO PRINCIPAL: SIDEBAR + PANEL CENTRAL DE CONTENIDO -->
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- SIDEBAR DE NAVEGACIÓN -->
+        <aside class="w-72 border-r border-gray-100 bg-white flex flex-col justify-between shrink-0 py-8 px-4 shadow-sm">
+            <nav class="space-y-2">
+                <!-- Enrutamiento limpio a /chat -->
+                <a href="/chat" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 text-damascoGrayMuted hover:text-damascoRedMain hover:bg-gray-50 border border-transparent">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                    </svg>
+                    <span>Postventa IA</span>
+                </a>
+
+                <!-- Enrutamiento limpio a /scanner -->
+                <a href="/scanner" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 text-damascoGrayMuted hover:text-damascoRedMain hover:bg-gray-50 border border-transparent">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    <span>Escáner AR (Virtual Home)</span>
+                </a>
+
+                <!-- Enrutamiento limpio a /carrito -->
+                <a href="/carrito" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 text-damascoGrayMuted hover:text-damascoRedMain hover:bg-gray-50 border border-transparent">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                    <span>Simulador Financiero</span>
+                </a>
+
+                <!-- Enrutamiento limpio a /subasta -->
+                <a href="/subasta" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 text-damascoGrayMuted hover:text-damascoRedMain hover:bg-gray-50 border border-transparent">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                    </svg>
+                    <span>Subastas Open Box</span>
+                </a>
+
+                <!-- Enrutamiento limpio a /pago-express (Activo) -->
+                <a href="/pago-express" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 bg-damascoRedMain text-white shadow-md shadow-damascoRedMain/10">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                    </svg>
+                    <span>Pago Express R4</span>
+                </a>
+            </nav>
+
+            <div class="border-t border-gray-100 pt-6">
+                <div class="bg-gray-50 border border-gray-100 rounded-2xl p-4 flex items-center space-x-3">
+                    <div class="h-9 w-9 rounded-full bg-damascoRedMain/10 flex items-center justify-center font-bold text-damascoRedMain text-sm">DM</div>
+                    <div>
+                        <h4 class="text-xs font-bold text-damascoDarkText">Damasco Tech</h4>
+                        <p class="text-[9px] text-damascoGrayMuted font-semibold uppercase">Soporte Sinergy Activo</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- PANEL CENTRAL DE CONTENIDO: LÁMINA COMPARATIVA DE PAGO EXPRESS R4 -->
+        <main class="flex-1 overflow-y-auto p-8 relative flex flex-col justify-start items-center h-full">
+            <!-- Capa de brillo decorativo de fondo -->
+            <div class="absolute top-10 right-10 w-[550px] h-[550px] rounded-full bg-red-50/40 blur-[130px] pointer-events-none"></div>
+
+            <div class="w-full max-w-6xl z-10 space-y-6 pb-20">
+                
+                <!-- ENCABEZADO DE LA PRESENTACIÓN (PITCH BOARD) -->
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-gray-100 pb-5">
+                    <div>
+                        <span class="bg-damascoRedMain text-white text-[8px] font-black tracking-widest px-3 py-1 rounded-full uppercase">Lámina de Pitch Directivo</span>
+                        <h2 class="text-xl font-black text-damascoDarkText uppercase tracking-tight mt-1.5">Optimización de Fricción Financiera: API R4 + Accesibilidad</h2>
+                        <p class="text-xs text-damascoGrayMuted mt-1">Comparación interactiva de la pasarela tradicional frente a la solución de pago móvil biométrico Express.</p>
+                    </div>
+                    
+                    <!-- CONTROLES EXTERNOS DE LA LÁMINA (Interacciones 7 y 3) -->
+                    <div class="flex space-x-3 mt-3.5 md:mt-0">
+                        <!-- INTERACCIÓN 7: Interruptor de Enfoque de Dolor -->
+                        <button onclick="togglePainCross()" class="bg-white border border-gray-200 text-slate-700 font-extrabold text-[10px] tracking-wider uppercase px-4 py-3 rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-all shadow-sm">
+                            👁️ Alternar Tachado 'X'
+                        </button>
+                        <!-- INTERACCIÓN 3: Disparador Técnico de Token R4 -->
+                        <button onclick="fetchR4Token()" class="bg-[#B42D34] hover:bg-red-700 text-white font-extrabold text-[10px] tracking-wider uppercase px-4 py-3 rounded-xl transition-all shadow shadow-red-700/10">
+                            🔑 Solicitar Token R4
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SECCIÓN CENTRAL: COMPARATIVA SIMÉTRICA DE DOS TELÉFONOS MOCKUP -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+                    
+                    <!-- COLUMNA IZQUIERDA: MOCKUP DE TELÉFONO - PASARELA CLÁSICA (El Dolor) -->
+                    <div class="lg:col-span-5 flex flex-col items-center">
+                        <h3 class="text-xs font-black text-[#EF4444] uppercase tracking-wider mb-4">El Dolor: Pasarela Antigua</h3>
+                        
+                        <!-- Mockup Teléfono Izquierdo -->
+                        <div class="relative w-[340px] h-[640px] bg-slate-900 rounded-[50px] p-4.5 shadow-phoneShadow border-4 border-slate-800">
+                            <!-- Altavoz y cámara del teléfono (notch) -->
+                            <div class="absolute top-0 left-1/2 -translate-x-1/2 w-36 h-6 bg-slate-900 rounded-b-2xl z-20 flex items-center justify-center">
+                                <div class="w-12 h-1 bg-gray-700 rounded-full mb-1"></div>
+                            </div>
+                            
+                            <!-- INTERACCIÓN 7: Gran 'X' Roja Semitransparente superpuesta -->
+                            <div id="pain-cross-overlay" class="absolute inset-4.5 rounded-[36px] bg-red-600/10 border-4 border-red-500/30 flex items-center justify-center z-20 transition-all duration-300 backdrop-blur-[1px]">
+                                <svg class="w-60 h-60 text-red-500/80 filter drop-shadow-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </div>
+
+                            <!-- Contenido de la Pantalla del Teléfono Clásico (Copia fiel de producción de Damasco) -->
+                            <div class="w-full h-full bg-white rounded-[36px] overflow-y-auto px-3.5 pt-8 pb-5 scrollbar-none flex flex-col justify-between">
+                                <div class="space-y-3">
+                                    
+                                    <!-- INTERACCIÓN 8: Cintillo superior de Pago total de la captura real -->
+                                    <div class="bg-slate-100 border border-gray-200 rounded-xl p-2.5 text-center text-slate-800 font-extrabold text-xs">
+                                        Pago total: Bs. 130,787.75
+                                    </div>
+
+                                    <!-- Subtítulo 1: Datos de DAMASCO para el pago -->
+                                    <div class="bg-slate-50 border border-gray-100 rounded-xl p-3 text-[10px] space-y-2">
+                                        <h4 class="font-extrabold text-slate-700 uppercase border-b border-gray-200 pb-1">Datos de DAMASCO para el pago</h4>
+                                        <div class="space-y-1.5 text-slate-600">
+                                            <div class="flex justify-between items-center">
+                                                <span>Cédula: <strong>j-412510550</strong></span>
+                                                <button onclick="copyToClipboard('j-412510550')" class="text-slate-400 hover:text-damascoRedMain p-0.5" title="Copiar Cédula">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                                                </button>
+                                            </div>
+                                            <div class="flex justify-between items-center">
+                                                <span>Teléfono: <strong>04125463619</strong></span>
+                                                <button onclick="copyToClipboard('04125463619')" class="text-slate-400 hover:text-damascoRedMain p-0.5" title="Copiar Teléfono">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                                                </button>
+                                            </div>
+                                            <div class="flex justify-between items-center">
+                                                <span>Banco: <strong>Banco de Venezuela</strong></span>
+                                                <button onclick="copyToClipboard('Banco de Venezuela')" class="text-slate-400 hover:text-damascoRedMain p-0.5" title="Copiar Banco">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Subtítulo 2: Datos de confirmation del pago -->
+                                    <div class="space-y-2.5 text-left text-[10px]" id="old-form-container">
+                                        <h4 class="font-extrabold text-slate-700 uppercase border-b border-gray-100 pb-1 text-[9px]">Datos de confirmation del pago</h4>
+                                        
+                                        <!-- Cédula con dropdown selector e input -->
+                                        <div>
+                                            <label class="block text-slate-600 font-bold mb-1">Cédula</label>
+                                            <div class="flex space-x-1">
+                                                <select onclick="triggerFrustrationSimulation()" class="old-input bg-slate-50 border border-gray-200 rounded-lg px-1.5 py-1.5 focus:outline-none text-slate-800 w-16 font-semibold">
+                                                    <option>V-</option>
+                                                    <option>E-</option>
+                                                    <option>J-</option>
+                                                </select>
+                                                <input type="text" onclick="triggerFrustrationSimulation()" placeholder="Inserte la cedula" class="old-input flex-1 bg-slate-50 border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none text-slate-800">
+                                            </div>
+                                            <span class="old-error text-[8px] text-red-500 font-semibold mt-0.5 block hidden"></span>
+                                        </div>
+
+                                        <!-- Teléfono con select de operador e input -->
+                                        <div>
+                                            <label class="block text-slate-600 font-bold mb-1">Número telefónico</label>
+                                            <div class="flex space-x-1">
+                                                <select onclick="triggerFrustrationSimulation()" class="old-input bg-slate-50 border border-gray-200 rounded-lg px-1.5 py-1.5 focus:outline-none text-slate-800 w-20 font-semibold">
+                                                    <option>0412</option>
+                                                    <option>0414</option>
+                                                    <option>0424</option>
+                                                    <option>0416</option>
+                                                    <option>0426</option>
+                                                </select>
+                                                <input type="text" onclick="triggerFrustrationSimulation()" placeholder="Número telefónico" class="old-input flex-1 bg-slate-50 border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none text-slate-800">
+                                            </div>
+                                            <span class="old-error text-[8px] text-red-500 font-semibold mt-0.5 block hidden"></span>
+                                        </div>
+
+                                        <!-- Banco Emisor select ancho simula lista infinita de banca venezolana -->
+                                        <div>
+                                            <label class="block text-slate-600 font-bold mb-1">Banco Emisor</label>
+                                            <select onclick="triggerFrustrationSimulation()" class="old-input w-full bg-slate-50 border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none text-slate-800 font-medium">
+                                                <option selected>Banco de Venezuela</option>
+                                                <option>Banesco Banco Universal</option>
+                                                <option>Banco Mercantil</option>
+                                                <option>BBVA Provincial</option>
+                                                <option>BNC (Banco Nacional de Crédito)</option>
+                                                <option>Bancamiga Banco Universal</option>
+                                                <option>Banco del Tesoro</option>
+                                                <option>Banco Exterior</option>
+                                                <option>Banco Caroní</option>
+                                                <option>BFC Banco Fondo Común</option>
+                                                <option>Banplus</option>
+                                                <option>Banco Activo</option>
+                                                <option>Banco Plaza</option>
+                                            </select>
+                                            <span class="old-error text-[8px] text-red-500 font-semibold mt-0.5 block hidden"></span>
+                                        </div>
+
+                                        <!-- Referencia de 8 dígitos -->
+                                        <div>
+                                            <label class="block text-slate-600 font-bold mb-1">Referencia</label>
+                                            <input type="text" onclick="triggerFrustrationSimulation()" placeholder="Ultimos 8 digitos de la referencia" class="old-input w-full bg-slate-50 border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none text-slate-800">
+                                            <span class="old-error text-[8px] text-red-500 font-semibold mt-0.5 block hidden"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Botón inferior rectangular rojo sólido -->
+                                <button class="w-full bg-[#B42D34] text-white font-extrabold text-xs uppercase py-3 rounded-xl mt-3.5 cursor-not-allowed">
+                                    Comprobar pago
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- COLUMNA CENTRAL: ENFOQUES COMPARATIVOS (Sin Gráficos de Fricción) -->
+                    <div class="lg:col-span-2 flex flex-col justify-center items-center space-y-4">
+                        <!-- Enfoque Tradicional -->
+                        <div class="bg-red-50/60 border border-red-100 rounded-3xl p-4.5 text-[#B42D34] font-semibold text-[9px] leading-relaxed shadow-sm w-full">
+                            <strong class="block text-[10px] uppercase mb-1.5 tracking-wider text-red-800">Enfoque Tradicional</strong>
+                            4 Campos Críticos ➔ ~30 caracteres a transcribir + búsqueda en lista infinita de bancos + selección de operadores.
+                        </div>
+                        <!-- Enfoque Express R4 -->
+                        <div class="bg-emerald-50/60 border border-emerald-100 rounded-3xl p-4.5 text-[#10B981] font-semibold text-[9px] leading-relaxed shadow-sm w-full">
+                            <strong class="block text-[10px] uppercase mb-1.5 tracking-wider text-emerald-800">Enfoque Express R4</strong>
+                            1 Solo Toque ➔ Verificación biométrica instantánea de huella (Cero tipeo).
+                        </div>
+                    </div>
+
+                    <!-- COLUMNA DERECHA: MOCKUP DE TELÉFONO - SOLUCIÓN R4 (La Solución) -->
+                    <div class="lg:col-span-5 flex flex-col items-center">
+                        <h3 class="text-xs font-black text-[#10B981] uppercase tracking-wider mb-4">La Solución: Pago Express R4 (1 Acción)</h3>
+                        
+                        <!-- Mockup Teléfono Derecho -->
+                        <div class="relative w-[340px] h-[640px] bg-slate-900 rounded-[50px] p-4.5 shadow-phoneShadow border-4 border-slate-800">
+                            <!-- Altavoz y cámara del teléfono (notch) -->
+                            <div class="absolute top-0 left-1/2 -translate-x-1/2 w-36 h-6 bg-slate-900 rounded-b-2xl z-20 flex items-center justify-center">
+                                <div class="w-12 h-1 bg-gray-700 rounded-full mb-1"></div>
+                            </div>
+
+                            <!-- INTERACCIÓN 4: Modal Biométrica de Huella Dactilar -->
+                            <div id="biometric-modal" class="absolute inset-4.5 rounded-[36px] bg-slate-900/90 flex flex-col items-center justify-center p-6 text-center z-30 transition-all duration-300 hidden">
+                                <div class="relative w-24 h-24 mb-4">
+                                    <!-- Huella Dactilar Vectorial -->
+                                    <svg class="w-full h-full text-emerald-500" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.96-2.1 5.39z"/>
+                                    </svg>
+                                    <!-- Línea Láser Verde -->
+                                    <div class="absolute left-0 right-0 h-1 bg-emerald-400 shadow-[0_0_10px_#10B981] laser-line"></div>
+                                </div>
+                                <h4 class="text-white text-xs font-black uppercase tracking-wider">Verificación Biométrica R4</h4>
+                                <p class="text-[9px] text-slate-300 mt-1 leading-relaxed">Coloca tu huella sobre el lector del dispositivo para validar tu identidad y firmar la orden de compra.</p>
+                            </div>
+
+                            <!-- Contenido de la Pantalla del Teléfono Derecho (Modo Accesible) -->
+                            <div id="r4-screen-container" class="w-full h-full bg-[#FDFDFD] rounded-[36px] overflow-y-auto px-5 pt-8 pb-6 scrollbar-none flex flex-col justify-between transition-all duration-300">
+                                
+                                <!-- PARTE SUPERIOR: CABECERA Y SWITCH DE ACCESIBILIDAD -->
+                                <div class="space-y-4">
+                                    <div class="flex justify-between items-center border-b border-gray-100 pb-3">
+                                        <div>
+                                            <h4 class="text-xs font-black text-slate-800 uppercase senior-scalable-title">Damasco Express</h4>
+                                            <p class="text-[8px] text-emerald-600 font-extrabold uppercase tracking-widest mt-0.5">Seguridad R4 Activa</p>
+                                        </div>
+                                        
+                                        <!-- INTERACCIÓN 1: Conmutador de Accesibilidad (Modo Senior) -->
+                                        <div class="flex items-center space-x-2 shrink-0">
+                                            <span class="text-[7px] font-black uppercase text-slate-400 tracking-wider">Modo Mayor</span>
+                                            <button onclick="toggleSeniorAccessibility()" id="accessibility-toggle-btn" class="w-10 h-5 bg-gray-200 rounded-full p-0.5 transition-colors focus:outline-none relative">
+                                                <div id="accessibility-toggle-dot" class="w-4 h-4 bg-white rounded-full transition-transform shadow-sm"></div>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- INTERACCIÓN 6: Inyección Automática de Perfil Bancario -->
+                                    <div class="bg-gray-50 border border-gray-100 rounded-2xl p-3.5 space-y-2">
+                                        <label class="block text-[8px] text-slate-400 font-black uppercase tracking-wider senior-scalable-label">Perfil de Pago Predeterminado</label>
+                                        <select onchange="handleProfileChange(this.value)" class="w-full bg-white border border-gray-200 rounded-xl px-2.5 py-2 text-[10px] font-bold focus:outline-none text-slate-700 senior-scalable-text">
+                                            <option value="profile_none">Seleccionar Perfil...</option>
+                                            <option value="profile_jose">José Pérez (V-10.999.888)</option>
+                                            <option value="profile_teresa" selected>Teresa Delgado (V-4.111.222)</option>
+                                            <option value="profile_carlos">Carlos Mendoza (V-15.666.333)</option>
+                                        </select>
+                                        
+                                        <!-- Datos Inyectados del Perfil -->
+                                        <div class="bg-white border border-gray-100 rounded-xl p-2.5 text-[9px] text-slate-600 space-y-1.5 senior-scalable-text" id="profile-details-box">
+                                            <p>Cédula: <strong class="text-slate-800" id="prof-ci">V-4.111.222</strong></p>
+                                            <p>Pago Móvil: <strong class="text-slate-800" id="prof-phone">0414-2223344</strong></p>
+                                            <p>Banco: <strong class="text-slate-800" id="prof-bank">Banco de Venezuela</strong></p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Detalles de la Compra -->
+                                    <div class="border border-gray-100 rounded-2xl p-3.5 space-y-2">
+                                        <span class="bg-amber-100 border border-amber-200 text-amber-800 text-[7px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">Orden Sinergy</span>
+                                        <div class="flex justify-between items-center pt-1">
+                                            <div>
+                                                <h5 class="text-[10px] font-black text-slate-800 senior-scalable-title">Combo Smart TV + Protector</h5>
+                                                <p class="text-[8px] text-slate-400 senior-scalable-text">Sede Las Mercedes</p>
+                                            </div>
+                                            <span class="text-xs font-black text-slate-800 senior-scalable-text">$100.00</span>
+                                        </div>
+                                        
+                                        <!-- INTERACCIÓN 2: Campo de Comando por Voz Transcribiendo -->
+                                        <div class="bg-red-50/20 border border-red-100/50 rounded-xl p-2 hidden items-center space-x-2" id="voice-transcription-box">
+                                            <div class="flex space-x-0.5 shrink-0 items-center h-4">
+                                                <span class="w-0.5 h-3 bg-damascoRedMain rounded-full wave-bar"></span>
+                                                <span class="w-0.5 h-3 bg-damascoRedMain rounded-full wave-bar"></span>
+                                                <span class="w-0.5 h-3 bg-damascoRedMain rounded-full wave-bar"></span>
+                                                <span class="w-0.5 h-3 bg-damascoRedMain rounded-full wave-bar"></span>
+                                            </div>
+                                            <p class="text-[8px] italic text-damascoRedMain font-semibold tracking-wide" id="voice-text-typed"></p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- PARTE INFERIOR: BOTÓN EXPRESS R4 + MICRÓFONO -->
+                                <div class="space-y-3 relative">
+                                    <!-- Botón Principal R4 con degradado elegante -->
+                                    <button onclick="triggerR4BiometricPayment()" class="senior-scalable-btn w-full bg-gradient-to-r from-damascoRedMain to-red-500 hover:from-red-600 hover:to-red-500 text-white font-extrabold text-[10px] tracking-wider uppercase py-4 rounded-2xl transition-all shadow-md shadow-red-700/10 flex items-center justify-center space-x-2">
+                                        <!-- Icono de Huella en Botón -->
+                                        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.96-2.1 5.39z"/></svg>
+                                        <span>Confirmar Pago R4 (Huella)</span>
+                                    </button>
+
+                                    <!-- INTERACCIÓN 2: Botón de Comando de Voz flotante -->
+                                    <button onclick="activateVoiceInput()" class="absolute -top-16 right-0 w-11 h-11 bg-white border border-gray-100 rounded-full flex items-center justify-center text-damascoRedMain shadow-md hover:bg-slate-50 transition-all focus:outline-none" id="voice-mic-btn">
+                                        <!-- Mic icon -->
+                                        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- INTERACCIÓN 10: Generador de Recibo de Éxito QR (Oculto al iniciar) -->
+                            <div id="receipt-screen" class="absolute inset-4.5 rounded-[36px] bg-white px-5 pt-8 pb-6 flex flex-col justify-between text-center scrollbar-none hidden">
+                                <div class="space-y-4">
+                                    <div class="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-600 mx-auto mb-2 shadow-inner">
+                                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                    </div>
+                                    <h4 class="text-xs font-black text-slate-800 uppercase tracking-wider">¡Pago Procesado Exitosamente!</h4>
+                                    <p class="text-[9px] text-slate-400">Su recibo de retiro inmediato ha sido generado en su galería de Damasco.</p>
+
+                                    <!-- Recibo de Transacción -->
+                                    <div class="bg-slate-50 border border-gray-100 rounded-2xl p-3 text-left text-[9px] text-slate-600 space-y-1.5">
+                                        <p>Transacción: <strong class="text-slate-800" id="receipt-tx-id">#R4-TX-998822</strong></p>
+                                        <p>Titular: <strong class="text-slate-800" id="receipt-client-name">Teresa Delgado</strong></p>
+                                        <p>Monto Pagado: <strong class="text-emerald-600 font-extrabold">$100.00</strong></p>
+                                        <p>Método: <strong class="text-slate-800">Pago Móvil R4 Express</strong></p>
+                                        <p>Destino: <strong>Sede Las Mercedes, Caracas</strong></p>
+                                    </div>
+
+                                    <!-- Código QR Vectorial interactivo de retiro -->
+                                    <div class="border-2 border-dashed border-gray-200 rounded-2xl p-4 flex items-center justify-center mx-auto w-32 h-32 bg-white shadow-inner">
+                                        <!-- QR Vectorial simplificado -->
+                                        <svg class="w-full h-full text-slate-800" viewBox="0 0 24 24" fill="currentColor">
+                                            <path d="M2 2h6v6H2V2zm1.5 1.5v3h3v-3h-3zM2 16h6v6H2v-6zm1.5 1.5v3h3v-3h-3zM16 2h6v6h-6V2zm1.5 1.5v3h3v-3h-3zM16 16h6v6h-6v-6zm1.5 1.5v3h3v-3h-3zM10 10h4v4h-4v-4zm1.5 1.5v1h1v-1h-1zM10 2h4v4h-4V2zm1.5 1.5v1h1v-1h-1zM2 10h4v4H2v-4zm1.5 1.5v1h1v-1h-1zM10 16h4v4h-4v-4zm1.5 1.5v1h1v-1h-1zM16 10h4v4h-4v-4zm1.5 1.5v1h1v-1h-1z"/>
+                                        </svg>
+                                    </div>
+                                </div>
+
+                                <button onclick="resetR4PitchFlow()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-[10px] tracking-wider uppercase py-3.5 rounded-2xl transition-all shadow-md">
+                                    Volver al Pitch Board
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- INTERACCIÓN 9: Toast Notification Premium (Oculto al iniciar) -->
+    <div id="premium-toast" class="fixed bottom-8 right-8 bg-emerald-500 border border-emerald-400 text-white px-5 py-4 rounded-2xl flex items-center space-x-3.5 shadow-2xl transition-all duration-300 transform translate-y-24 opacity-0 z-50">
+        <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center font-bold text-lg">✓</div>
+        <div>
+            <h4 class="text-xs font-black uppercase tracking-wider">Transacción Autorizada</h4>
+            <p class="text-[9px] text-emerald-100 font-semibold" id="toast-tx-details">Pago Móvil Express R4 Procesado Exitosamente</p>
+        </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- MOTOR JAVASCRIPT: LÓGICA DE LAS 10 INTERACCIONES DINÁMICAS -->
+    <!-- ================================================================= -->
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000';
+        let isOnline = false;
+
+        // Configuración y Variables de Estado
+        let seniorModeActive = false;
+        let painCrossVisible = true;
+        let activeProfileKey = 'profile_teresa';
+        let isWritingVoiceText = false;
+
+        // Perfiles de clientes pre-afiliados (Inyección Automática)
+        const CLIENT_PROFILES = {
+            profile_jose: { ci: 'V-10.999.888', phone: '0414-9998877', bank: 'Banesco Banco Universal', name: 'José Pérez' },
+            profile_teresa: { ci: 'V-4.111.222', phone: '0414-2223344', bank: 'Banco de Venezuela', name: 'Teresa Delgado' },
+            profile_carlos: { ci: 'V-15.666.333', phone: '0412-6665544', bank: 'Banco Provincial', name: 'Carlos Mendoza' }
+        };
+
+        // --- GESTOR DE CONEXIÓN A LA API DE FASTAPI ---
+        async function runHealthCheck() {
+            const indicator = document.getElementById('conn-indicator');
+            const text = document.getElementById('conn-text');
+            try {
+                const res = await fetch(API_BASE + '/');
+                if (res.ok) {
+                    isOnline = true;
+                    indicator.className = "flex items-center space-x-2 bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-full transition-all duration-300";
+                    text.textContent = "Server Online";
+                    text.className = "text-[10px] font-bold tracking-wider text-emerald-600 uppercase";
+                }
+            } catch (e) {
+                isOnline = false;
+                indicator.className = "flex items-center space-x-2 bg-amber-50 border border-amber-200 px-4 py-2 rounded-full transition-all duration-300";
+                text.textContent = "Modo Offline Activo";
+                text.className = "text-[10px] font-bold tracking-wider text-amber-600 uppercase";
+            }
+        }
+        runHealthCheck();
+        setInterval(runHealthCheck, 5000);
+
+        // --- COPYS DE PORTAPAPELES (Cintillo A) ---
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert(`Copiado al portapapeles: ${text}`);
+            }).catch(err => {
+                console.error("Falla al copiar texto: ", err);
+            });
+        }
+
+        // --- INTERACCIÓN 1: Conmutador de Accesibilidad (Modo Senior) ---
+        function toggleSeniorAccessibility() {
+            const container = document.getElementById('r4-screen-container');
+            const btn = document.getElementById('accessibility-toggle-btn');
+            const dot = document.getElementById('accessibility-toggle-dot');
+
+            seniorModeActive = !seniorModeActive;
+
+            if (seniorModeActive) {
+                container.classList.add('senior-mode-active');
+                btn.classList.replace('bg-gray-200', 'bg-[#B42D34]');
+                dot.classList.add('translate-x-5');
+            } else {
+                container.classList.remove('senior-mode-active');
+                btn.classList.replace('bg-[#B42D34]', 'bg-gray-200');
+                dot.classList.remove('translate-x-5');
+            }
+        }
+
+        // --- INTERACCIÓN 2: Simulador de Entrada de Voz (Voice Command) ---
+        function activateVoiceInput() {
+            if (isWritingVoiceText) return;
+            isWritingVoiceText = true;
+
+            const box = document.getElementById('voice-transcription-box');
+            const label = document.getElementById('voice-text-typed');
+            const micBtn = document.getElementById('voice-mic-btn');
+
+            box.classList.remove('hidden');
+            box.classList.add('flex');
+            micBtn.classList.add('bg-red-50', 'border-red-200');
+
+            const textToType = "Pagar mi combo de la Sede Las Mercedes con la cuenta R4 preafiliada...";
+            label.textContent = "";
+            let charIdx = 0;
+
+            const typingInterval = setInterval(() => {
+                if (charIdx < textToType.length) {
+                    label.textContent += textToType.charAt(charIdx);
+                    charIdx++;
+                } else {
+                    clearInterval(typingInterval);
+                    
+                    setTimeout(() => {
+                        box.classList.add('hidden');
+                        box.classList.remove('flex');
+                        micBtn.classList.remove('bg-red-50', 'border-red-200');
+                        isWritingVoiceText = false;
+                        
+                        triggerR4BiometricPayment();
+                    }, 1000);
+                }
+            }, 50);
+        }
+
+        // --- INTERACCIÓN 3: Disparador Técnico de Token R4 (Petición Fetch) ---
+        async function fetchR4Token() {
+            try {
+                const res = await fetch(`${API_BASE}/api/r4/token`);
+                if (res.ok) {
+                    const data = await res.json();
+                    return data.token;
+                }
+            } catch (err) {
+                return `r4_tok_offline_${Math.random().toString(36).substring(2, 10)}`;
+            }
+        }
+
+        // --- INTERACCIÓN 4: Animación Biométrica de Huella Dactilar ---
+        async function triggerR4BiometricPayment() {
+            if (activeProfileKey === 'profile_none') {
+                alert("Por favor seleccione un perfil de pago pre-afiliado primero.");
+                return;
+            }
+
+            const modal = document.getElementById('biometric-modal');
+            modal.classList.remove('hidden');
+
+            const token = await fetchR4Token();
+
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                displaySuccessReceipt(token);
+            }, 1800);
+        }
+
+        // --- INTERACCIÓN 6: Inyección Automática de Perfil Bancario ---
+        function handleProfileChange(val) {
+            activeProfileKey = val;
+            const detailsBox = document.getElementById('profile-details-box');
+            
+            if (val === 'profile_none') {
+                detailsBox.classList.add('hidden');
+                return;
+            }
+
+            const p = CLIENT_PROFILES[val];
+            document.getElementById('prof-ci').textContent = p.ci;
+            document.getElementById('prof-phone').textContent = p.phone;
+            document.getElementById('prof-bank').textContent = p.bank;
+            
+            detailsBox.classList.remove('hidden');
+        }
+
+        // --- INTERACCIÓN 7: Interruptor de Enfoque de Dolor (Toggle X) ---
+        function togglePainCross() {
+            const overlay = document.getElementById('pain-cross-overlay');
+            painCrossVisible = !painCrossVisible;
+
+            if (painCrossVisible) {
+                overlay.classList.remove('hidden');
+            } else {
+                overlay.classList.add('hidden');
+            }
+        }
+
+        // --- INTERACCIÓN 8: Simulador de Frustración (Fallas de Validation Caóticas) ---
+        function triggerFrustrationSimulation() {
+            const inputs = document.querySelectorAll('.old-input');
+            const errors = document.querySelectorAll('.old-error');
+
+            const errorMessages = [
+                "Formato de cédula incorrecto",
+                "Cédula titular no coincide con el origen",
+                "Código de área telefónico inactivo",
+                "Número de teléfono P2P no afiliado",
+                "El banco emisor no posee fondos en cuenta corriente",
+                "Referencia debe tener exactamente 8 dígitos",
+                "Referencia de transacción duplicada para hoy"
+            ];
+
+            inputs.forEach(inp => {
+                inp.classList.add('input-error-pulse');
+            });
+
+            errors.forEach((err, idx) => {
+                err.textContent = `❌ ${errorMessages[idx % errorMessages.length]}`;
+                err.classList.remove('hidden');
+            });
+
+            // Limpiar pulsaciones de error tras 3.5 segundos
+            setTimeout(() => {
+                inputs.forEach(inp => {
+                    inp.classList.remove('input-error-pulse');
+                });
+            }, 3500);
+        }
+
+        // --- INTERACCIÓN 9: Toast Notification Premium ---
+        function triggerPremiumToast(txId) {
+            const toast = document.getElementById('premium-toast');
+            document.getElementById('toast-tx-details').textContent = `Pago de $100.00 Procesado con éxito. TX: ${txId}`;
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 4000);
+        }
+
+        // --- INTERACCIÓN 10: Generador de Recibo de Éxito con Código QR ---
+        function displaySuccessReceipt(token) {
+            const r4Screen = document.getElementById('r4-screen-container');
+            const receiptScreen = document.getElementById('receipt-screen');
+            const p = CLIENT_PROFILES[activeProfileKey];
+
+            const mockTx = `R4-TX-${Math.floor(100000 + Math.random() * 900000)}`;
+            document.getElementById('receipt-tx-id').textContent = mockTx;
+            document.getElementById('receipt-client-name').textContent = p.name;
+
+            r4Screen.classList.add('hidden');
+            receiptScreen.classList.remove('hidden');
+
+            triggerPremiumToast(mockTx);
+            triggerConfetti();
+        }
+
+        // Reset del flujo de la lámina
+        function resetR4PitchFlow() {
+            const r4Screen = document.getElementById('r4-screen-container');
+            const receiptScreen = document.getElementById('receipt-screen');
+            
+            r4Screen.classList.remove('hidden');
+            receiptScreen.classList.add('hidden');
+        }
+
+        // Generador de Confeti Visual
+        function triggerConfetti() {
+            const colors = ['#B42D34', '#93252A', '#FACC15', '#10B981', '#0EA5E9'];
+            for (let i = 0; i < 40; i++) {
+                const p = document.createElement('div');
+                p.className = 'confetti-particle';
+                p.style.left = `${Math.random() * 100}%`;
+                p.style.top = `${Math.random() * 20}%`;
+                p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                p.style.transform = `scale(${0.5 + Math.random() * 0.7})`;
+                document.body.appendChild(p);
+                setTimeout(() => p.remove(), 2500);
+            }
+        }
+    </script>
+</body>
+</html>

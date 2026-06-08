@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-[#FDFDFD]">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Damasco Sinergy - Microservicio Green Damasco & Soporte Técnico</title>
+    <!-- Cargamos Tailwind CSS v3 desde el CDN oficial -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Configuración de la extensión del tema de Tailwind para el diseño corporativo de Damasco Vzla
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        damascoRedMain: '#B42D34',  // Rojo institucional corporativo principal
+                        damascoRedDark: '#93252A',  // Rojo oscuro para el cintillo superior
+                        damascoBgLight: '#FDFDFD',  // Fondo base claro del portal
+                        damascoYellow: '#FACC15',   // Amarillo para alertas y llamadas de atención
+                        damascoGreenEco: '#10B981',  // Verde ecológico para aprobaciones y éxitos
+                        damascoDarkText: '#1E293B', // Color de fuente principal
+                        damascoGrayMuted: '#64748B' // Color de fuente secundaria
+                    },
+                    boxShadow: {
+                        'damascoCardShadow': '0 8px 30px rgba(0, 0, 0, 0.04)', // Sombra suave oficial
+                        'phoneShadow': '0 25px 50px -12px rgba(0, 0, 0, 0.15)'   // Sombra de los mockups
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts para Outfit e Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Animación para el LED del indicador de salud */
+        @keyframes led-ping {
+            0%, 100% { transform: scale(1); opacity: 0.6; }
+            50% { transform: scale(1.25); opacity: 1; }
+        }
+        .led-active {
+            animation: led-ping 2s infinite ease-in-out;
+        }
+
+        /* Ocultar barra de scroll para estéticas de tarjetas */
+        .scrollbar-none::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-none {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Animación para el indicador de escritura de la IA (Jumping dots) */
+        @keyframes dot-bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        .typing-dot {
+            animation: dot-bounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        /* Barrido láser de biometría en el botón de pago R4 */
+        @keyframes laser-sweep {
+            0% { top: 0%; opacity: 0.3; }
+            50% { top: 100%; opacity: 1; }
+            100% { top: 0%; opacity: 0.3; }
+        }
+        .biometric-laser {
+            animation: laser-sweep 1.5s linear infinite;
+        }
+
+        /* Notificación Push deslizante desde el tope del teléfono */
+        @keyframes slide-down {
+            0% { transform: translateY(-100%); opacity: 0; }
+            15%, 85% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-100%); opacity: 0; }
+        }
+        .push-notification-animate {
+            animation: slide-down 4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="h-full text-damascoDarkText font-sans antialiased overflow-hidden flex flex-col bg-damascoBgLight">
+
+    <!-- CINTILLO SUPERIOR ROJO OSCURO CORPORATIVO -->
+    <div class="h-8 bg-damascoRedDark flex items-center justify-center text-center px-4 z-40 shrink-0">
+        <span class="text-white text-[10px] md:text-xs font-bold tracking-wider uppercase">Envío Rápido y Seguro a cualquier rincón del país</span>
+    </div>
+
+    <!-- CABECERA INSTITUCIONAL CON LOGO Y ESTADO DE RED -->
+    <header class="h-20 border-b border-gray-100 bg-white flex items-center justify-between px-8 z-30 shrink-0 shadow-sm">
+        <div class="flex items-center space-x-4">
+            <div class="h-10 w-10 rounded-full bg-gradient-to-tr from-damascoRedMain to-red-500 flex items-center justify-center shadow-md">
+                <span class="text-white font-extrabold text-2xl tracking-tighter">D</span>
+            </div>
+            <div>
+                <h1 class="text-xl font-black tracking-tight text-damascoDarkText">DAMASCO <span class="text-damascoRedMain">SINERGY</span></h1>
+                <p class="text-[9px] text-damascoGrayMuted tracking-widest uppercase font-semibold">Tecnología al servicio de tu hogar</p>
+            </div>
+        </div>
+
+        <!-- Indicador dinámico de estado del backend -->
+        <div id="conn-indicator" class="flex items-center space-x-2 bg-amber-50 border border-amber-200 px-4 py-2 rounded-full transition-all duration-300">
+            <span class="relative flex h-2 w-2">
+                <span class="led-active absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-80"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+            </span>
+            <span id="conn-text" class="text-[10px] font-bold tracking-wider text-amber-600 uppercase">Modo Offline Activo</span>
+        </div>
+    </header>
+
+    <!-- CUERPO PRINCIPAL: SIDEBAR + PANEL CENTRAL DE CONTENIDO -->
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- SIDEBAR DE NAVEGACIÓN -->
+        <aside class="w-72 border-r border-gray-100 bg-white flex flex-col justify-between shrink-0 py-8 px-4 shadow-sm">
+            <nav class="space-y-2">
+                <!-- Enrutamiento limpio a /chat -->
+                <a href="/chat" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 text-damascoGrayMuted hover:text-damascoRedMain hover:bg-gray-50 border border-transparent">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                    </svg>
+                    <span>Postventa IA</span>
+                </a>
+
+                <!-- Enrutamiento limpio a /scanner -->
+                <a href="/scanner" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 text-damascoGrayMuted hover:text-damascoRedMain hover:bg-gray-50 border border-transparent">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812-1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    <span>Escáner AR (Virtual Home)</span>
+                </a>
+
+                <!-- Enrutamiento limpio a /carrito -->
+                <a href="/carrito" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 text-damascoGrayMuted hover:text-damascoRedMain hover:bg-gray-50 border border-transparent">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                    <span>Simulador Financiero</span>
+                </a>
+
+                <!-- Enrutamiento limpio a /subasta -->
+                <a href="/subasta" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 text-damascoGrayMuted hover:text-damascoRedMain hover:bg-gray-50 border border-transparent">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                    </svg>
+                    <span>Subastas Open Box</span>
+                </a>
+
+                <!-- Enrutamiento limpio a /pago-express -->
+                <a href="/pago-express" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 text-damascoGrayMuted hover:text-damascoRedMain hover:bg-gray-50 border border-transparent">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                    </svg>
+                    <span>Pago Express R4</span>
+                </a>
+
+                <!-- Enrutamiento limpio a /eco-service (Activo) -->
+                <a href="/eco-service" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 bg-damascoRedMain text-white shadow-md shadow-damascoRedMain/10">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H18.5M7 16h.01M10 16h.01M13 16h.01M16 16h.01M19 16h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span>Soporte Eco Green Damasco</span>
+                </a>
+            </nav>
+
+            <div class="border-t border-gray-100 pt-6">
+                <div class="bg-gray-50 border border-gray-100 rounded-2xl p-4 flex items-center space-x-3">
+                    <div class="h-9 w-9 rounded-full bg-damascoRedMain/10 flex items-center justify-center font-bold text-damascoRedMain text-sm">DM</div>
+                    <div>
+                        <h4 class="text-xs font-bold text-damascoDarkText">Damasco Tech</h4>
+                        <p class="text-[9px] text-damascoGrayMuted font-semibold uppercase">Soporte Sinergy Activo</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- PANEL CENTRAL DE CONTENIDO: DIAGNÓSTICO Y LIVE TRACKER Green Damasco -->
+        <main class="flex-1 overflow-y-auto p-8 relative flex flex-col justify-start items-center h-full">
+            <!-- Capa decorativa radial de fondo -->
+            <div class="absolute top-10 right-10 w-[550px] h-[550px] rounded-full bg-red-50/40 blur-[130px] pointer-events-none"></div>
+
+            <div class="w-full max-w-5xl z-10 flex flex-col items-center">
+                
+                <!-- ENCABEZADO DE LA PLATAFORMA (Limpio e Institucional para Captura) -->
+                <div class="w-full flex flex-col md:flex-row justify-between items-start md:items-center border-b border-gray-100 pb-5 mb-8">
+                    <div>
+                        <span class="bg-emerald-500 text-white text-[8px] font-black tracking-widest px-3 py-1 rounded-full uppercase">Programa de Sustentabilidad</span>
+                        <h2 class="text-xl font-black text-damascoDarkText uppercase tracking-tight mt-1.5">Plataforma Tecnológica Green Damasco</h2>
+                        <p class="text-xs text-damascoGrayMuted mt-1">Diagnóstico automatizado con inteligencia artificial y trazabilidad de hardware ecológico.</p>
+                    </div>
+                </div>
+
+                <!-- 1. SECCIÓN PRINCIPAL SUPERIOR (Alineación Sinuosa e Impecable para Captura Comercial) -->
+                <div class="w-full grid grid-cols-1 md:grid-cols-12 gap-8 items-center justify-center">
+                    
+                    <!-- Tarjeta de Explicación Ecológica (5/12 Ancho) - Totalmente Limpia sin rastros de "Demo" -->
+                    <div class="md:col-span-5 bg-white border border-gray-100 rounded-3xl p-6 shadow-damascoCardShadow h-fit">
+                        <div class="flex items-center space-x-3.5 mb-5">
+                            <div class="w-10 h-10 rounded-2xl bg-emerald-100 text-damascoGreenEco flex items-center justify-center text-xl shadow-inner font-extrabold">🌱</div>
+                            <div>
+                                <h3 class="text-xs font-black text-damascoDarkText uppercase tracking-wider">Iniciativa Damasco Green Damasco</h3>
+                                <p class="text-[8px] text-damascoGreenEco font-bold uppercase tracking-widest mt-0.5">Reputación y Economía Circular</p>
+                            </div>
+                        </div>
+                        
+                        <p class="text-[11px] text-damascoGrayMuted leading-relaxed mb-4">
+                            Green Damasco es el programa líder en reparación sostenible de la Corporación Damasco. Incentivamos al consumidor a diagnosticar y reparar sus componentes de forma simple, reduciendo la huella de chatarra electrónica en Venezuela y extendiendo el ciclo de vida del hardware.
+                        </p>
+
+                        <!-- Puntos Clave de Economía Circular -->
+                        <div class="space-y-3 text-[10px] text-slate-700 font-semibold border-t border-gray-50 pt-4.5">
+                            <div class="flex items-center space-x-2.5 text-[#10B981]">
+                                <span class="text-sm">✔</span>
+                                <span>Mano de obra certificada oficial de fábrica.</span>
+                            </div>
+                            <div class="flex items-center space-x-2.5 text-[#10B981]">
+                                <span class="text-sm">✔</span>
+                                <span>Minimiza el desperdicio electrónico (e-waste).</span>
+                            </div>
+                            <div class="flex items-center space-x-2.5 text-[#10B981]">
+                                <span class="text-sm">✔</span>
+                                <span>Financiamiento a microcuotas con Cashea.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Teléfono Mockup de Alta Gama (7/12 Ancho) -->
+                    <div class="md:col-span-7 flex justify-center">
+                        <div class="relative w-[340px] h-[640px] bg-slate-900 rounded-[50px] p-4.5 shadow-phoneShadow border-4 border-slate-800 shrink-0">
+                            <!-- Altavoz y cámara del teléfono (notch) -->
+                            <div class="absolute top-0 left-1/2 -translate-x-1/2 w-36 h-6 bg-slate-900 rounded-b-2xl z-40 flex items-center justify-center">
+                                <div class="w-12 h-1 bg-gray-700 rounded-full mb-1"></div>
+                            </div>
+
+                            <!-- INTERACCIÓN 8: Sistema de Notificaciones Push Simuladas (Banner Deslizante) -->
+                            <div id="push-notification-banner" class="absolute top-8 left-6 right-6 bg-slate-900/95 border border-slate-800/90 text-white p-3 rounded-2xl flex items-center space-x-3 shadow-2xl z-50 transform -translate-y-full opacity-0 pointer-events-none transition-all duration-300">
+                                <div class="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-sm shrink-0">🌱</div>
+                                <div class="min-w-0 flex-1">
+                                    <h4 class="text-[9px] font-black uppercase tracking-wider text-emerald-400">Damasco Green Damasco</h4>
+                                    <p class="text-[8px] text-slate-300 truncate" id="push-notification-text">Tu Smart TV entró a Control de Calidad</p>
+                                </div>
+                            </div>
+
+                            <!-- INTERACCIÓN 5: Modal Biométrica de Huella Dactilar R4 -->
+                            <div id="biometric-modal" class="absolute inset-4.5 rounded-[36px] bg-slate-900/95 flex flex-col items-center justify-center p-6 text-center z-30 transition-all duration-300 hidden">
+                                <div class="relative w-20 h-20 mb-3.5">
+                                    <svg class="w-full h-full text-emerald-500" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.96-2.1 5.39z"/>
+                                    </svg>
+                                    <div class="absolute left-0 right-0 h-1 bg-emerald-400 shadow-[0_0_10px_#10B981] biometric-laser"></div>
+                                </div>
+                                <h4 class="text-white text-[11px] font-black uppercase tracking-wider">Autorizando Pago Express R4</h4>
+                                <p class="text-[8px] text-slate-300 mt-1 leading-relaxed">Verificación Biométrica activa en Clearing de 400ms...</p>
+                            </div>
+
+                            <!-- Pantalla del Teléfono (Resolución del Flujo) -->
+                            <div class="w-full h-full bg-white rounded-[36px] overflow-hidden flex flex-col justify-between relative">
+                                
+                                <!-- PANTALLA 1: Selector de Dispositivo Inicial (Interacción 1) -->
+                                <div id="screen-selector" class="w-full h-full p-4.5 flex flex-col justify-between overflow-y-auto scrollbar-none pt-8">
+                                    <div class="space-y-4">
+                                        <div class="text-center border-b border-gray-50 pb-2.5">
+                                            <h3 class="text-xs font-black text-slate-800 uppercase">Soporte Técnico Sinergy</h3>
+                                            <p class="text-[8px] text-slate-400 mt-0.5">Seleccione el equipo que requiere asistencia técnica</p>
+                                        </div>
+
+                                        <div class="space-y-2.5">
+                                            <button onclick="selectDevice('Smart TV Damasco 43\"')" class="w-full bg-white border border-gray-100 hover:border-damascoRedMain rounded-2xl p-3.5 flex items-center space-x-3.5 text-left transition-all shadow-sm">
+                                                <span class="text-xl shrink-0">📺</span>
+                                                <div class="min-w-0">
+                                                    <h4 class="text-[10px] font-bold text-slate-800">Smart TV Damasco 43"</h4>
+                                                    <p class="text-[8px] text-slate-400 truncate">Comprado hace 310 días. Garantía activa.</p>
+                                                </div>
+                                            </button>
+                                            
+                                            <button onclick="selectDevice('Nevera Exclusive')" class="w-full bg-white border border-gray-100 hover:border-damascoRedMain rounded-2xl p-3.5 flex items-center space-x-3.5 text-left transition-all shadow-sm">
+                                                <span class="text-xl shrink-0">❄️</span>
+                                                <div class="min-w-0">
+                                                    <h4 class="text-[10px] font-bold text-slate-800">Nevera Exclusive 14'</h4>
+                                                    <p class="text-[8px] text-slate-400 truncate">Comprado hace 120 días. Garantía activa.</p>
+                                                </div>
+                                            </button>
+
+                                            <button onclick="selectDevice('Aire Acondicionado Admiral')" class="w-full bg-white border border-gray-100 hover:border-damascoRedMain rounded-2xl p-3.5 flex items-center space-x-3.5 text-left transition-all shadow-sm">
+                                                <span class="text-xl shrink-0">💨</span>
+                                                <div class="min-w-0">
+                                                    <h4 class="text-[10px] font-bold text-slate-800">Aire Acondicionado Admiral</h4>
+                                                    <p class="text-[8px] text-slate-400 truncate">Comprado hace 45 días. Garantía activa.</p>
+                                                </div>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="bg-emerald-50 border border-emerald-100 text-[#10B981] p-3 rounded-2xl text-[8px] font-bold text-center leading-normal">
+                                        🌱 Al reparar con Green Damasco recibes un cupón de 5% de descuento en tu próxima compra de e-commerce.
+                                    </div>
+                                </div>
+
+                                <!-- PANTALLA 2: Chatbot de Diagnóstico y Cotización (Interacciones 2, 3, 4, 5 & 9) -->
+                                <div id="screen-chat" class="w-full h-full flex flex-col justify-between overflow-hidden pt-8 bg-gray-50/50 hidden">
+                                    
+                                    <!-- Cabecera del Chat -->
+                                    <div class="bg-white border-b border-gray-100 p-3 flex items-center space-x-2.5 z-10">
+                                        <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-damascoRedMain to-red-500 flex items-center justify-center font-bold text-xs text-white">RE</div>
+                                        <div>
+                                            <h4 class="text-[10px] font-extrabold text-slate-800 uppercase">Soporte Green Damasco</h4>
+                                            <p class="text-[7px] text-[#10B981] font-bold uppercase tracking-widest">Soporte Automatizado IA</p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Historial de Burbujas de Chat -->
+                                    <div id="chat-conversation-area" class="flex-1 p-3.5 overflow-y-auto space-y-3.5 text-[10px] flex flex-col scrollbar-none">
+                                        <!-- Se inyecta dinámicamente según el flujo de la interacción -->
+                                    </div>
+
+                                    <!-- Indicador de Escritura de la IA (Interacción 3) -->
+                                    <div id="ai-typing-indicator" class="hidden px-4 py-2 bg-white border border-gray-100 rounded-2xl rounded-tl-none text-xs w-28 ml-3 mb-2 flex items-center space-x-1 shrink-0 self-start shadow-sm">
+                                        <span class="w-1.5 h-1.5 bg-damascoRedMain rounded-full typing-dot"></span>
+                                        <span class="w-1.5 h-1.5 bg-damascoRedMain rounded-full typing-dot"></span>
+                                        <span class="w-1.5 h-1.5 bg-damascoRedMain rounded-full typing-dot"></span>
+                                    </div>
+
+                                    <!-- Area de Respuestas Rápidas (Interacción 2) -->
+                                    <div id="chat-input-area" class="p-3 bg-white border-t border-gray-100 shrink-0">
+                                        <!-- Botones de respuestas rápidas que varían dinámicamente -->
+                                    </div>
+                                </div>
+
+                                <!-- PANTALLA 3: Live Tracker de 5 Estados de Reparación (Interacciones 6 & 8) -->
+                                <div id="screen-tracker" class="w-full h-full p-4.5 flex flex-col justify-between pt-8 overflow-y-auto scrollbar-none hidden">
+                                    <div class="space-y-4">
+                                        <div class="text-center border-b border-gray-50 pb-2.5 flex justify-between items-center">
+                                            <span class="text-[9px] text-damascoGrayMuted uppercase tracking-wider font-extrabold">Seguimiento de Orden</span>
+                                            <span id="tracker-device-label" class="bg-gray-100 text-slate-700 text-[8px] font-bold px-2 py-0.5 rounded-md uppercase">Smart TV</span>
+                                        </div>
+
+                                        <!-- INTERACCIÓN 6: Línea de tiempo vertical de 5 Estados -->
+                                        <div class="space-y-4 text-left relative pl-6" id="timeline-container">
+                                            <!-- Línea vertical de fondo -->
+                                            <div class="absolute left-2.5 top-2.5 bottom-2.5 w-0.5 bg-gray-200 z-0" id="timeline-bar"></div>
+
+                                            <!-- Paso 1 -->
+                                            <div class="relative z-10 flex items-start space-x-3.5 transition-opacity duration-300" id="step-1-card">
+                                                <div class="absolute -left-6.5 w-4 h-4 rounded-full border-2 border-gray-300 bg-white flex items-center justify-center text-[8px] font-black z-10 transition-colors" id="step-dot-1">1</div>
+                                                <div class="bg-white border border-gray-100 rounded-2xl p-2.5 shadow-sm flex-1">
+                                                    <h4 class="text-[9px] font-extrabold text-slate-800">Recibido en Tienda</h4>
+                                                    <p class="text-[7.5px] text-slate-400 mt-0.5">Sede Las Mercedes, Caracas</p>
+                                                </div>
+                                            </div>
+
+                                            <!-- Paso 2 -->
+                                            <div class="relative z-10 flex items-start space-x-3.5 transition-opacity duration-300" id="step-2-card">
+                                                <div class="absolute -left-6.5 w-4 h-4 rounded-full border-2 border-gray-300 bg-white flex items-center justify-center text-[8px] font-black z-10 transition-colors" id="step-dot-2">2</div>
+                                                <div class="bg-white border border-gray-100 rounded-2xl p-2.5 shadow-sm flex-1">
+                                                    <h4 class="text-[9px] font-extrabold text-slate-800">Triage Técnico & Asignación</h4>
+                                                    <p class="text-[7.5px] text-slate-400 mt-0.5">Asignación de componentes originales</p>
+                                                </div>
+                                            </div>
+
+                                            <!-- Paso 3 -->
+                                            <div class="relative z-10 flex items-start space-x-3.5 transition-opacity duration-300" id="step-3-card">
+                                                <div class="absolute -left-6.5 w-4 h-4 rounded-full border-2 border-gray-300 bg-white flex items-center justify-center text-[8px] font-black z-10 transition-colors" id="step-dot-3">3</div>
+                                                <div class="bg-white border border-gray-100 rounded-2xl p-2.5 shadow-sm flex-1">
+                                                    <h4 class="text-[9px] font-extrabold text-slate-800">En Laboratorio de Reparación</h4>
+                                                    <p class="text-[7.5px] text-slate-400 mt-0.5">Proceso Green Damasco de Economía Circular</p>
+                                                </div>
+                                            </div>
+
+                                            <!-- Paso 4 -->
+                                            <div class="relative z-10 flex items-start space-x-3.5 transition-opacity duration-300" id="step-4-card">
+                                                <div class="absolute -left-6.5 w-4 h-4 rounded-full border-2 border-gray-300 bg-white flex items-center justify-center text-[8px] font-black z-10 transition-colors" id="step-dot-4">4</div>
+                                                <div class="bg-white border border-gray-100 rounded-2xl p-2.5 shadow-sm flex-1">
+                                                    <h4 class="text-[9px] font-extrabold text-slate-800">Control de Calidad</h4>
+                                                    <p class="text-[7.5px] text-slate-400 mt-0.5">Certificación Eco-Damasco Aprobada</p>
+                                                </div>
+                                            </div>
+
+                                            <!-- Paso 5 -->
+                                            <div class="relative z-10 flex items-start space-x-3.5 transition-opacity duration-300" id="step-5-card">
+                                                <div class="absolute -left-6.5 w-4 h-4 rounded-full border-2 border-gray-300 bg-white flex items-center justify-center text-[8px] font-black z-10 transition-colors" id="step-dot-5">5</div>
+                                                <div class="bg-white border border-gray-100 rounded-2xl p-2.5 shadow-sm flex-1">
+                                                    <h4 class="text-[9px] font-extrabold text-slate-800">Listo para Retiro</h4>
+                                                    <p class="text-[7.5px] text-slate-400 mt-0.5">Despacho Asegurado en Sede Mercedes</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <button onclick="resetGlobalDemo()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-[10px] tracking-wider uppercase py-3.5 rounded-2xl transition-all shadow-md">
+                                        Reiniciar Asistencia
+                                    </button>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. REUBICACIÓN FÍSICA DE LOS CONTROLES (Footer Técnico al Final de la Página) -->
+                <div class="w-full mt-40 border-t border-gray-100 pt-10 pb-8 flex flex-col items-center">
+                    
+                    <!-- INTERACCIÓN 7 & 10: Controles del Expositor (Pitch Demo) -->
+                    <div class="w-full max-w-xl bg-slate-50 border border-gray-200 rounded-3xl p-6 space-y-4 shadow-sm">
+                        <div class="border-b border-gray-200 pb-2.5 text-center">
+                            <h4 class="text-xs font-black text-slate-800 uppercase tracking-wider">Consola Técnica de Demostración</h4>
+                            <p class="text-[9px] text-slate-500 mt-0.5 font-medium">Controles reservados para simular el comportamiento interactivo.</p>
+                        </div>
+
+                        <!-- Botones de avance manual del Live Tracker -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <button onclick="changeTrackerStep(-1)" class="bg-white hover:bg-slate-50 text-slate-700 font-extrabold text-[10px] tracking-wider uppercase py-3 rounded-xl border border-gray-200 focus:outline-none transition-all">
+                                ⏪ Paso Anterior
+                            </button>
+                            <button onclick="changeTrackerStep(1)" class="bg-[#B42D34] hover:bg-red-700 text-white font-extrabold text-[10px] tracking-wider uppercase py-3 rounded-xl focus:outline-none transition-all shadow shadow-red-700/5">
+                                Paso Siguiente ⏩
+                            </button>
+                        </div>
+
+                        <!-- Estado Activo y Reset de Demo -->
+                        <div class="flex flex-col sm:flex-row sm:space-x-3 space-y-3 sm:space-y-0">
+                            <div class="flex-1 bg-white border border-gray-150 p-2.5 rounded-xl flex justify-between items-center text-[10px] font-bold">
+                                <span class="text-slate-500">Estado Activo:</span>
+                                <span id="tracker-status-badge" class="text-damascoRedMain font-extrabold bg-slate-50 px-2.5 py-1 rounded-lg border border-gray-100 uppercase">Estado 1</span>
+                            </div>
+                            <button onclick="resetGlobalDemo()" class="bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-[10px] tracking-wider uppercase px-5 py-3 rounded-xl transition-all shrink-0">
+                                🔄 Reiniciar Demo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- MOTOR JAVASCRIPT: LÓGICA DE LAS 10 INTERACCIONES DINÁMICAS -->
+    <!-- ================================================================= -->
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000';
+        let isOnline = false;
+
+        // Variables de Estado de la Demostración
+        let selectedDeviceName = '';
+        let currentCostTotal = 50.00;
+        let isFinanced = false;
+        let activeTrackerStep = 1; // 1 a 5
+
+        // Falla seleccionada en la fase de Chatbot
+        const COMMON_FAULTS = {
+            'Smart TV Damasco 43\"': ['No enciende', 'Pantalla parpondea', 'Sin sonido'],
+            'Nevera Exclusive': ['No enfría', 'Hace hielo excesivo', 'Ruido extraño'],
+            'Aire Acondicionado Admiral': ['Falla compresor', 'Bota agua', 'Poco enfriamiento']
+        };
+
+        // --- GESTOR DE CONEXIÓN A LA API DE FASTAPI ---
+        async function runHealthCheck() {
+            const indicator = document.getElementById('conn-indicator');
+            const text = document.getElementById('conn-text');
+            try {
+                const res = await fetch(API_BASE + '/');
+                if (res.ok) {
+                    isOnline = true;
+                    indicator.className = "flex items-center space-x-2 bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-full transition-all duration-300";
+                    text.textContent = "Server Online";
+                    text.className = "text-[10px] font-bold tracking-wider text-emerald-600 uppercase";
+                }
+            } catch (e) {
+                isOnline = false;
+                indicator.className = "flex items-center space-x-2 bg-amber-50 border border-amber-200 px-4 py-2 rounded-full transition-all duration-300";
+                text.textContent = "Modo Offline Activo";
+                text.className = "text-[10px] font-bold tracking-wider text-amber-600 uppercase";
+            }
+        }
+        runHealthCheck();
+        setInterval(runHealthCheck, 5000);
+
+        // --- COPYS DE PORTAPAPELES ---
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert(`Copiado al portapapeles: ${text}`);
+            }).catch(err => {
+                console.error("Falla al copiar texto: ", err);
+            });
+        }
+
+        // --- INTERACCIÓN 1: Selector de Dispositivo Inicial ---
+        function selectDevice(deviceName) {
+            selectedDeviceName = deviceName;
+            
+            // Ocultar selector y mostrar Chatbot
+            document.getElementById('screen-selector').classList.add('hidden');
+            document.getElementById('screen-chat').classList.remove('hidden');
+            document.getElementById('tracker-device-label').textContent = deviceName.split(' ')[0]; // Resumen en tracker
+
+            // Mensaje de saludo en el Chatbot
+            const chatArea = document.getElementById('chat-conversation-area');
+            chatArea.innerHTML = `
+                <div class="flex items-start space-x-2 max-w-[85%] self-start">
+                    <div class="w-6 h-6 shrink-0 rounded-full bg-[#B42D34] flex items-center justify-center font-bold text-[9px] text-white">IA</div>
+                    <div class="bg-white border border-gray-100 px-3 py-2.5 rounded-2xl rounded-tl-none shadow-sm leading-normal">
+                        ¡Hola! Bienvenido al soporte técnico automatizado Green Damasco de Damasco. Veo que deseas diagnosticar tu <strong>${deviceName}</strong>. 📺<br><br>
+                        Por favor, selecciona cuál de estas fallas presenta tu equipo para emitir un diagnóstico preliminar:
+                    </div>
+                </div>
+            `;
+
+            // Cargar botones rápidos de fallas (Interacción 2)
+            const inputArea = document.getElementById('chat-input-area');
+            const faults = COMMON_FAULTS[deviceName];
+            inputArea.innerHTML = '';
+            
+            faults.forEach(f => {
+                const btn = document.createElement('button');
+                btn.onclick = () => selectFault(f);
+                btn.className = "w-full text-left bg-gray-50 hover:bg-gray-100 border border-gray-100 text-slate-800 font-extrabold text-[9px] px-3 py-2.5 rounded-xl transition-all mb-2 last:mb-0 focus:outline-none";
+                btn.textContent = f;
+                inputArea.appendChild(btn);
+            });
+        }
+
+        // --- INTERACCIÓN 2: Chatbot de Diagnóstico - Selección de Falla ---
+        function selectFault(faultName) {
+            const chatArea = document.getElementById('chat-conversation-area');
+            const inputArea = document.getElementById('chat-input-area');
+
+            // 1. Mostrar respuesta del cliente
+            const userMsg = document.createElement('div');
+            userMsg.className = "bg-[#d9fdd3] border border-emerald-100 px-3 py-2 rounded-2xl rounded-tr-none shadow-sm max-w-[80%] self-end leading-normal";
+            userMsg.innerHTML = `Presenta la falla: <strong>${faultName}</strong>`;
+            chatArea.appendChild(userMsg);
+
+            // Ocultar botones de entrada para simular análisis
+            inputArea.innerHTML = '<p class="text-center text-[9px] text-slate-400 italic font-semibold">IA analizando...</p>';
+
+            // 2. Disparar indicador de escritura (Interacción 3)
+            const typing = document.getElementById('ai-typing-indicator');
+            typing.classList.remove('hidden');
+            chatArea.scrollTop = chatArea.scrollHeight;
+
+            // 3. Emitir cotización inteligente a los 1.5 segundos (Interacción 4)
+            setTimeout(() => {
+                typing.classList.add('hidden');
+                
+                // Generador de Cotización Inteligente
+                const cotizationMsg = document.createElement('div');
+                cotizationMsg.className = "flex items-start space-x-2 max-w-[88%] self-start";
+                cotizationMsg.innerHTML = `
+                    <div class="w-6 h-6 shrink-0 rounded-full bg-[#B42D34] flex items-center justify-center font-bold text-[9px] text-white">IA</div>
+                    <div class="bg-white border border-gray-100 p-3.5 rounded-2xl rounded-tl-none shadow-sm leading-normal space-y-3 w-full">
+                        <p class="text-slate-700">✓ <strong>Diagnóstico Completo</strong>: Falla detectada en etapa reguladora. Se requiere reemplazo de capacitores secundarios y soldadura fría Green Damasco.</p>
+                        
+                        <!-- Cotización Desglosada (Interacción 4) -->
+                        <div class="bg-gray-50 border border-gray-100 rounded-xl p-3 text-[9px] text-slate-600 space-y-1.5 font-semibold">
+                            <h4 class="font-extrabold text-slate-800 uppercase tracking-wide border-b border-gray-200 pb-1">Cotización del Microservicio</h4>
+                            <div class="flex justify-between">
+                                <span>Componentes Originales:</span>
+                                <span class="text-slate-800 font-extrabold">$35.00</span>
+                            </div>
+                            <div class="flex justify-between pb-1.5 border-b border-dashed border-gray-200">
+                                <span>Mano de Obra Certificada:</span>
+                                <span class="text-slate-800 font-extrabold">$15.00</span>
+                            </div>
+                            
+                            <!-- Switch de Financiamiento (Interacción 9) -->
+                            <div class="flex justify-between items-center pt-1.5">
+                                <span class="text-emerald-600 font-extrabold flex items-center space-x-1">
+                                    <span>💸 Habilitar Cashea</span>
+                                </span>
+                                <button onclick="toggleFinancingSwitch()" id="finance-switch-btn" class="w-8 h-4.5 bg-gray-200 rounded-full p-0.5 transition-colors focus:outline-none relative">
+                                    <div id="finance-switch-dot" class="w-3.5 h-3.5 bg-white rounded-full transition-transform"></div>
+                                </button>
+                            </div>
+
+                            <div class="flex justify-between text-damascoRedMain font-black text-[11px] pt-1" id="cost-total-row">
+                                <span>Total a Pagar Hoy:</span>
+                                <span id="quote-total-display">$50.00</span>
+                            </div>
+                        </div>
+
+                        <!-- Badge de Impacto Ecológico -->
+                        <div class="bg-emerald-50 border border-emerald-100 text-emerald-800 p-2.5 rounded-xl flex items-center space-x-2 text-[8px] font-black uppercase">
+                            <span>🌱 Impacto Green Damasco:</span>
+                            <span>Salvando 4.2 kg de chatarra electrónica</span>
+                        </div>
+
+                        <!-- Botón de Pago R4 Express (Interacción 5) -->
+                        <button onclick="triggerR4BiometricPayment()" class="w-full bg-[#B42D34] hover:bg-red-700 text-white font-extrabold text-[9px] tracking-wider uppercase py-3 rounded-xl transition-all shadow shadow-red-700/10 flex items-center justify-center space-x-1.5">
+                            <span>Confirmar Pago R4 Express</span>
+                        </button>
+                    </div>
+                `;
+                chatArea.appendChild(cotizationMsg);
+                chatArea.scrollTop = chatArea.scrollHeight;
+
+                inputArea.innerHTML = '<p class="text-center text-[8px] text-slate-400 font-bold uppercase tracking-wider">Esperando pago del cliente...</p>';
+            }, 1500);
+        }
+
+        // --- INTERACCIÓN 9: Módulo de Financiamiento de Cuotas ---
+        function toggleFinancingSwitch() {
+            const btn = document.getElementById('finance-switch-btn');
+            const dot = document.getElementById('finance-switch-dot');
+            const totalDisplay = document.getElementById('quote-total-display');
+            const rowLabel = document.getElementById('cost-total-row').firstElementChild;
+
+            isFinanced = !isFinanced;
+
+            if (isFinanced) {
+                btn.classList.replace('bg-gray-200', 'bg-emerald-500');
+                dot.classList.add('translate-x-3.5');
+                totalDisplay.textContent = "$12.50";
+                rowLabel.innerHTML = "Cuota inicial hoy (1/4 cuotas):";
+            } else {
+                btn.classList.replace('bg-emerald-500', 'bg-gray-200');
+                dot.classList.remove('translate-x-3.5');
+                totalDisplay.textContent = "$50.00";
+                rowLabel.innerHTML = "Total a Pagar Hoy:";
+            }
+        }
+
+        // --- INTERACCIÓN 5: Botón de Pago Express R4 (Huella Biométrica) ---
+        function triggerR4BiometricPayment() {
+            const modal = document.getElementById('biometric-modal');
+            modal.classList.remove('hidden');
+
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                
+                // Mostrar alerta verde temporal de éxito en el chat
+                const chatArea = document.getElementById('chat-conversation-area');
+                const successMsg = document.createElement('div');
+                successMsg.className = "bg-emerald-50 border border-emerald-200 text-[#10B981] p-3 rounded-2xl text-[9px] font-black uppercase text-center w-full shadow-sm";
+                successMsg.textContent = "✅ Pago Móvil Exitoso (Clearing en 400ms)";
+                chatArea.appendChild(successMsg);
+                chatArea.scrollTop = chatArea.scrollHeight;
+
+                // Avanzar al Live Tracker automáticamente tras 1.2 segundos
+                setTimeout(() => {
+                    transitionToTracker();
+                }, 1200);
+            }, 1200);
+        }
+
+        // Transicionar la pantalla del smartphone a la vista del Live Tracker
+        function transitionToTracker() {
+            document.getElementById('screen-chat').classList.add('hidden');
+            document.getElementById('screen-tracker').classList.remove('hidden');
+            
+            // Iniciar en el primer estado
+            activeTrackerStep = 1;
+            updateTrackerUI();
+        }
+
+        // --- INTERACCIÓN 6 & 7: Controlador y Renderizador del Live Tracker ---
+        function changeTrackerStep(direction) {
+            // Validar que el tracker esté visible en pantalla
+            const trackerScreen = document.getElementById('screen-tracker');
+            if (trackerScreen.classList.contains('hidden')) {
+                alert("Por favor avance primero por el flujo del celular (Diagnóstico y Pago) para visualizar el Live Tracker.");
+                return;
+            }
+
+            const newStep = activeTrackerStep + direction;
+            if (newStep >= 1 && newStep <= 5) {
+                activeTrackerStep = newStep;
+                updateTrackerUI();
+                
+                // Disparar Notificación Push (Interacción 8)
+                triggerPushNotification();
+            }
+        }
+
+        // Actualiza el estilo visual del timeline y los checks según el paso activo
+        function updateTrackerUI() {
+            // Actualizar etiquetas del panel de control (ambos ID en pantalla y footer)
+            const badges = document.querySelectorAll('#tracker-status-badge');
+            badges.forEach(b => b.textContent = `Estado ${activeTrackerStep}`);
+
+            // Actualizar cada bloque del timeline
+            for (let i = 1; i <= 5; i++) {
+                const card = document.getElementById(`step-${i}-card`);
+                const dot = document.getElementById(`step-dot-${i}`);
+
+                if (i < activeTrackerStep) {
+                    // Estado Completado
+                    card.style.opacity = '1';
+                    dot.className = "absolute -left-6.5 w-4 h-4 rounded-full bg-emerald-500 border-2 border-emerald-500 text-white flex items-center justify-center text-[7px] font-black z-10 transition-all";
+                    dot.innerHTML = "✓";
+                } else if (i === activeTrackerStep) {
+                    // Estado Activo (Pulsante)
+                    card.style.opacity = '1';
+                    card.classList.add('ring-2', 'ring-emerald-400');
+                    dot.className = "absolute -left-6.5 w-4 h-4 rounded-full bg-white border-2 border-emerald-500 text-emerald-600 flex items-center justify-center text-[8px] font-black z-10 animate-pulse transition-all";
+                    dot.innerHTML = i;
+                } else {
+                    // Estado Inactivo (Grisado)
+                    card.style.opacity = '0.4';
+                    card.classList.remove('ring-2', 'ring-emerald-400');
+                    dot.className = "absolute -left-6.5 w-4 h-4 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center text-[8px] font-black z-10 transition-all";
+                    dot.innerHTML = i;
+                }
+            }
+        }
+
+        // --- INTERACCIÓN 8: Sistema de Notificaciones Push Simuladas ---
+        function triggerPushNotification() {
+            const banner = document.getElementById('push-notification-banner');
+            const label = document.getElementById('push-notification-text');
+
+            const notifications = {
+                1: "Damasco Green Damasco: Equipo recibido en Tienda Las Mercedes.",
+                2: "Damasco Green Damasco: Triage Técnico y Asignación de Componentes.",
+                3: "Damasco Green Damasco: Equipo ingresó al Laboratorio de Reparación Green Damasco.",
+                4: "Damasco Green Damasco: Equipo en Control de Calidad y Certificación Ecológica.",
+                5: "Damasco Green Damasco: ¡Reparación Lista! Tu equipo está disponible para retiro."
+            };
+
+            label.textContent = notifications[activeTrackerStep];
+
+            // Forzar reinicio de animación
+            banner.classList.remove('push-notification-animate');
+            void banner.offsetWidth; // Trigger reflow
+            banner.classList.add('push-notification-animate');
+        }
+
+        // --- INTERACCIÓN 10: Botón de Reinicio Global de la Demo ---
+        function resetGlobalDemo() {
+            selectedDeviceName = '';
+            currentCostTotal = 50.00;
+            isFinanced = false;
+            activeTrackerStep = 1;
+
+            // Restablecer vistas del smartphone
+            document.getElementById('screen-selector').classList.remove('hidden');
+            document.getElementById('screen-chat').classList.add('hidden');
+            document.getElementById('screen-tracker').classList.add('hidden');
+
+            // Limpiar chats
+            document.getElementById('chat-conversation-area').innerHTML = '';
+            document.getElementById('chat-input-area').innerHTML = '';
+
+            // Resetear indicadores del panel
+            const badges = document.querySelectorAll('#tracker-status-badge');
+            badges.forEach(b => b.textContent = 'Estado 1');
+
+            // Quitar notificaciones activas
+            document.getElementById('push-notification-banner').classList.remove('push-notification-animate');
+        }
+    </script>
+</body>
+</html>

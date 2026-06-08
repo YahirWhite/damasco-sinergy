@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-[#FDFDFD]">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Damasco Sinergy - Escáner Virtual AR</title>
+    <!-- Tailwind CSS v3 via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Configuración de la extensión del tema de Tailwind para el diseño corporativo de Damasco Vzla
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        damascoRedMain: '#B42D34',  // Rojo principal
+                        damascoRedDark: '#93252A',  // Rojo oscuro
+                        damascoBgLight: '#FDFDFD',  // Fondo base claro
+                        damascoYellow: '#FACC15',   // Amarillo para advertencias
+                        damascoDarkText: '#1E293B', // Fuente principal
+                        damascoGrayMuted: '#64748B' // Fuente secundaria
+                    },
+                    boxShadow: {
+                        'damascoCardShadow': '0 8px 30px rgba(0, 0, 0, 0.04)' // Sombra suave oficial
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts para Outfit e Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Animación para el LED del indicador de salud */
+        @keyframes led-ping {
+            0%, 100% { transform: scale(1); opacity: 0.6; }
+            50% { transform: scale(1.25); opacity: 1; }
+        }
+        .led-active {
+            animation: led-ping 2s infinite ease-in-out;
+        }
+
+        /* Animación infinita de línea láser horizontal */
+        @keyframes laser-sweep {
+            0% { top: 0%; opacity: 0.6; }
+            50% { top: 100%; opacity: 0.8; }
+            100% { top: 0%; opacity: 0.6; }
+        }
+        .laser-line {
+            animation: laser-sweep 3s linear infinite;
+        }
+
+        /* Dibujado del vector láser SVG */
+        @keyframes vector-draw {
+            from { stroke-dashoffset: 1200; }
+            to { stroke-dashoffset: 0; }
+        }
+        .laser-vector-path {
+            stroke-dasharray: 1200;
+            stroke-dashoffset: 1200;
+            animation: vector-draw 2.5s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="h-full text-damascoDarkText font-sans antialiased overflow-hidden flex flex-col bg-damascoBgLight">
+
+    <!-- CINTILLO SUPERIOR ROJO OSCURO CORPORATIVO -->
+    <div class="h-8 bg-damascoRedDark flex items-center justify-center text-center px-4 z-40 shrink-0">
+        <span class="text-white text-[10px] md:text-xs font-bold tracking-wider uppercase">Envío Rápido y Seguro a cualquier rincón del país</span>
+    </div>
+
+    <!-- CABECERA INSTITUCIONAL CON LOGO Y ESTADO DE RED -->
+    <header class="h-20 border-b border-gray-100 bg-white flex items-center justify-between px-8 z-30 shrink-0 shadow-sm">
+        <div class="flex items-center space-x-4">
+            <div class="h-10 w-10 rounded-full bg-gradient-to-tr from-damascoRedMain to-red-500 flex items-center justify-center shadow-md">
+                <span class="text-white font-extrabold text-2xl tracking-tighter">D</span>
+            </div>
+            <div>
+                <h1 class="text-xl font-black tracking-tight text-damascoDarkText">DAMASCO <span class="text-damascoRedMain">SINERGY</span></h1>
+                <p class="text-[9px] text-damascoGrayMuted tracking-widest uppercase font-semibold">Tecnología al servicio de tu hogar</p>
+            </div>
+        </div>
+
+        <!-- Indicador dinámico de estado del backend -->
+        <div id="conn-indicator" class="flex items-center space-x-2 bg-amber-50 border border-amber-200 px-4 py-2 rounded-full transition-all duration-300">
+            <span class="relative flex h-2 w-2">
+                <span class="led-active absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-80"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+            </span>
+            <span id="conn-text" class="text-[10px] font-bold tracking-wider text-amber-600 uppercase">Modo Offline Activo</span>
+        </div>
+    </header>
+
+    <!-- CUERPO PRINCIPAL: SIDEBAR + PANEL CENTRAL DE CONTENIDO -->
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- SIDEBAR DE NAVEGACIÓN -->
+        <aside class="w-72 border-r border-gray-100 bg-white flex flex-col justify-between shrink-0 py-8 px-4 shadow-sm">
+            <nav class="space-y-2">
+                <!-- Enrutamiento limpio a /chat -->
+                <a href="/chat" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 text-damascoGrayMuted hover:text-damascoRedMain hover:bg-gray-50 border border-transparent">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                    </svg>
+                    <span>Postventa IA</span>
+                </a>
+
+                <!-- Enrutamiento limpio a /scanner (Activo) -->
+                <a href="/scanner" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 bg-damascoRedMain text-white shadow-md shadow-damascoRedMain/10">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    <span>Escáner AR (Virtual Home)</span>
+                </a>
+
+                <!-- Enrutamiento limpio a /carrito -->
+                <a href="/carrito" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 text-damascoGrayMuted hover:text-damascoRedMain hover:bg-gray-50 border border-transparent">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                    <span>Simulador Financiero</span>
+                </a>
+
+                <!-- Enrutamiento limpio a /subasta -->
+                <a href="/subasta" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 text-damascoGrayMuted hover:text-damascoRedMain hover:bg-gray-50 border border-transparent">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                    </svg>
+                    <span>Subastas Open Box</span>
+                </a>
+            </nav>
+
+            <div class="border-t border-gray-100 pt-6">
+                <div class="bg-gray-50 border border-gray-100 rounded-2xl p-4 flex items-center space-x-3">
+                    <div class="h-9 w-9 rounded-full bg-damascoRedMain/10 flex items-center justify-center font-bold text-damascoRedMain text-sm">DM</div>
+                    <div>
+                        <h4 class="text-xs font-bold text-damascoDarkText">Damasco Tech</h4>
+                        <p class="text-[9px] text-damascoGrayMuted font-semibold uppercase">Soporte Sinergy Activo</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- PANEL CENTRAL DE CONTENIDO: ESCÁNER VIRTUAL AR -->
+        <main class="flex-1 overflow-y-auto p-8 relative flex justify-center items-start h-full">
+            <div class="absolute top-10 right-10 w-[450px] h-[450px] rounded-full bg-red-50/40 blur-[120px] pointer-events-none"></div>
+
+            <div class="w-full max-w-4xl z-10 grid grid-cols-1 lg:grid-cols-3 gap-6 relative">
+                
+                <!-- COLUMNA IZQUIERDA: CONTROLES DEL VISOR (2/3 Ancho) -->
+                <div class="space-y-6 lg:col-span-2">
+                    
+                    <!-- INTERACCIÓN 1: Selector de Catálogo AR (Menú de botones) -->
+                    <div class="bg-white border border-gray-100 rounded-3xl p-5 shadow-damascoCardShadow">
+                        <h3 class="text-xs font-bold text-damascoDarkText uppercase tracking-wider mb-4">Selección de Producto</h3>
+                        <div class="flex items-center space-x-2.5 overflow-x-auto pb-2 scrollbar-none">
+                            <button onclick="selectProduct('tv_43')" id="btn-tv_43" class="ar-selector-btn bg-damascoRedMain text-white font-bold text-[10px] tracking-wider uppercase px-4.5 py-3 rounded-full shadow-sm transition-all duration-300">Smart TV 43"</button>
+                            <button onclick="selectProduct('nevera')" id="btn-nevera" class="ar-selector-btn bg-gray-50 text-damascoDarkText font-bold text-[10px] tracking-wider uppercase px-4.5 py-3 rounded-full hover:bg-gray-100 border border-gray-100 transition-all duration-300">Nevera Exclusive</button>
+                            <button onclick="selectProduct('aire')" id="btn-aire" class="ar-selector-btn bg-gray-50 text-damascoDarkText font-bold text-[10px] tracking-wider uppercase px-4.5 py-3 rounded-full hover:bg-gray-100 border border-gray-100 transition-all duration-300">Aire Admiral</button>
+                            <button onclick="selectProduct('laptop')" id="btn-laptop" class="ar-selector-btn bg-gray-50 text-damascoDarkText font-bold text-[10px] tracking-wider uppercase px-4.5 py-3 rounded-full hover:bg-gray-100 border border-gray-100 transition-all duration-300">Laptop Damasco</button>
+                            <button onclick="selectProduct('microondas')" id="btn-microondas" class="ar-selector-btn bg-gray-50 text-damascoDarkText font-bold text-[10px] tracking-wider uppercase px-4.5 py-3 rounded-full hover:bg-gray-100 border border-gray-100 transition-all duration-300">Microondas Admiral</button>
+                        </div>
+                    </div>
+
+                    <!-- INTERACCIÓN 4: Visor de Cámara de Simulación AR con Filtros -->
+                    <div class="relative w-full aspect-video rounded-3xl bg-gray-950 border border-gray-100 overflow-hidden flex items-center justify-center shadow-damascoCardShadow" id="ar-viewport">
+                        <!-- Stream de cámara real -->
+                        <video id="ar-camera-feed" class="absolute w-full h-full object-cover hidden" autoplay playsinline muted></video>
+
+                        <!-- Fallback si la cámara no se inicia -->
+                        <div id="ar-fallback" class="absolute inset-0 bg-gradient-to-b from-[#182030] to-[#0A0E15] flex flex-col items-center justify-center text-center p-6">
+                            <div class="w-14 h-14 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center justify-center text-damascoRedMain mb-3 shadow-inner">
+                                <svg class="w-7 h-7 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                </svg>
+                            </div>
+                            <span class="text-xs text-slate-300 font-bold">Iniciando feed óptico de calibración</span>
+                        </div>
+
+                        <!-- Esquineras de Enfoque en color '#B42D34' -->
+                        <div class="absolute inset-5 border border-transparent pointer-events-none z-10">
+                            <div class="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-damascoRedMain"></div>
+                            <div class="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-damascoRedMain"></div>
+                            <div class="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-damascoRedMain"></div>
+                            <div class="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-damascoRedMain"></div>
+                        </div>
+
+                        <!-- INTERACCIÓN 5: Capa de Escaneo Láser (Línea de barrido CSS) -->
+                        <div id="ar-laser" class="hidden absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-damascoRedMain to-transparent shadow-[0_0_15px_#B42D34] laser-line pointer-events-none z-10"></div>
+
+                        <!-- INTERACCIÓN 2: Alerta de Proximidad Dinámica (Amarillo) -->
+                        <div id="ar-warning-close" class="hidden absolute top-4 left-4 right-4 bg-damascoYellow/95 border border-yellow-400 text-damascoDarkText px-4 py-3 rounded-2xl flex items-center space-x-2.5 z-20 shadow-md animate-pulse">
+                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                            </svg>
+                            <span class="text-xs font-bold">⚠️ MUY CERCA: Aléjate 1.5 metros para medir profundidad</span>
+                        </div>
+
+                        <!-- INTERACCIÓN 3: Calibrador Óptico de Tiempo (Verde) -->
+                        <div id="ar-success-indicator" class="hidden absolute top-4 left-4 right-4 bg-emerald-500/95 border border-emerald-400 text-white px-4 py-3 rounded-2xl flex items-center space-x-2.5 z-20 shadow-md">
+                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span class="text-xs font-bold">🎯 Espacio Calibrado - Escala 1:1 Activa</span>
+                        </div>
+
+                        <!-- Proyección del Vector Láser -->
+                        <div id="ar-laser-blueprint" class="hidden absolute inset-0 bg-[#090D16]/95 flex items-center justify-center p-8 z-15">
+                            <svg class="w-full h-full max-w-[480px]" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M10 105 L190 105 M20 85 L180 85" stroke="rgba(255, 255, 255, 0.03)" stroke-width="0.5" />
+                                <rect id="blueprint-rect" x="50" y="30" width="100" height="60" rx="3" fill="rgba(180, 45, 52, 0.03)" stroke="#B42D34" stroke-width="1.8" stroke-dasharray="1200" class="laser-vector-path" />
+                                <path id="blueprint-stand" d="M85 90 L115 90 M100 90 L100 93" stroke="#B42D34" stroke-width="1.2" />
+                                
+                                <line x1="50" y1="15" x2="150" y2="15" stroke="#0EA5E9" stroke-width="0.8" stroke-dasharray="2 2" />
+                                <text id="blueprint-w-text" x="100" y="11" fill="#0EA5E9" font-size="7.5" font-weight="bold" text-anchor="middle">97 cm (Ancho)</text>
+                                
+                                <line x1="160" y1="30" x2="160" y2="90" stroke="#0EA5E9" stroke-width="0.8" stroke-dasharray="2 2" />
+                                <text id="blueprint-h-text" x="165" y="60" fill="#0EA5E9" font-size="7.5" font-weight="bold" dominant-baseline="middle">56 cm (Alto)</text>
+
+                                <text id="blueprint-desc" x="100" y="58" fill="#B42D34" font-size="8.5" font-weight="bold" text-anchor="middle">TV DAMASCO SMART 43"</text>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COLUMNA DERECHA: DESGLOSE MÉTRICO Y AJUSTES (1/3 Ancho) -->
+                <div class="space-y-6 lg:col-span-1">
+                    
+                    <!-- INTERACCIÓN 9: Desglose Métrico de Espacio (Ficha técnica dinámica) -->
+                    <div class="bg-white border border-gray-100 rounded-3xl p-5 shadow-damascoCardShadow">
+                        <h3 class="text-xs font-bold text-damascoDarkText uppercase tracking-wider mb-4">Métricas de Instalación</h3>
+                        <div class="space-y-3.5 text-xs">
+                            <div class="flex justify-between border-b border-gray-50 pb-2">
+                                <span class="text-damascoGrayMuted font-medium">Equipo:</span>
+                                <strong class="text-damascoDarkText" id="metric-name">Smart TV 43" DA+CO</strong>
+                            </div>
+                            <div class="flex justify-between border-b border-gray-50 pb-2">
+                                <span class="text-damascoGrayMuted font-medium">Ancho Requerido:</span>
+                                <strong class="text-damascoDarkText" id="metric-width">97 cm</strong>
+                            </div>
+                            <div class="flex justify-between border-b border-gray-50 pb-2">
+                                <span class="text-damascoGrayMuted font-medium">Alto Requerido:</span>
+                                <strong class="text-damascoDarkText" id="metric-height">56 cm</strong>
+                            </div>
+                            <div class="flex justify-between border-b border-gray-50 pb-2">
+                                <span class="text-damascoGrayMuted font-medium">Espacio Seguro:</span>
+                                <strong class="text-emerald-500 font-bold" id="metric-status">Aprobado</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- INTERACCIÓN 6: Switch de Tipo de Montaje (Toggle para Soporte/Mesa) -->
+                    <div class="bg-white border border-gray-100 rounded-3xl p-5 shadow-damascoCardShadow">
+                        <h3 class="text-xs font-bold text-damascoDarkText uppercase tracking-wider mb-4">Tipo de Soporte</h3>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-damascoGrayMuted font-medium" id="toggle-label">Base de Mesa</span>
+                            <button onclick="toggleMountType()" id="mount-toggle-btn" class="w-12 h-6 rounded-full bg-gray-200 p-0.5 transition-colors duration-200 focus:outline-none flex items-center">
+                                <div class="w-5 h-5 rounded-full bg-white shadow-md transform transition-transform duration-200" id="mount-toggle-dot"></div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- INTERACCIÓN 7: Ajuste de Luz Ambiental (Day/Night Slider) -->
+                    <div class="bg-white border border-gray-100 rounded-3xl p-5 shadow-damascoCardShadow">
+                        <h3 class="text-xs font-bold text-damascoDarkText uppercase tracking-wider mb-4">Luz Ambiental</h3>
+                        <div class="space-y-2.5">
+                            <div class="flex justify-between text-[10px] text-damascoGrayMuted font-bold uppercase tracking-wider">
+                                <span>Noche (Filtro)</span>
+                                <span>Día (Natural)</span>
+                            </div>
+                            <input type="range" id="light-slider" min="1" max="10" value="10" oninput="adjustLightFilter(this.value)" class="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-damascoRedMain">
+                        </div>
+                    </div>
+
+                    <!-- INTERACCIÓN 8: Capturador de Render -->
+                    <button onclick="captureARFrame()" class="w-full bg-gray-50 hover:bg-gray-100 border border-gray-100 text-damascoDarkText font-bold text-xs tracking-wider uppercase py-4 rounded-2xl transition-colors duration-200 shadow-sm flex items-center justify-center space-x-2">
+                        <svg class="w-4 h-4 text-damascoRedMain" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                        </svg>
+                        <span>Tomar Captura de Render</span>
+                    </button>
+
+                    <!-- INTERACCIÓN 10: Botón Flotante/Final de Inyección a la ruta /carrito -->
+                    <button onclick="injectProductToCart()" class="w-full bg-gradient-to-r from-damascoRedMain to-red-500 hover:from-damascoRedMain/95 hover:to-red-500/95 text-white font-extrabold text-xs tracking-widest py-4.5 rounded-2xl shadow-md shadow-damascoRedMain/10 uppercase">
+                        🛒 Proceder a Comprar
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL DE CAPTURA CONFIRMADA -->
+    <div id="capture-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white border border-gray-100 rounded-3xl p-6 w-full max-w-sm text-center shadow-2xl relative">
+            <div class="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-500 flex items-center justify-center mx-auto mb-4">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+            </div>
+            <h3 class="text-base font-extrabold text-damascoDarkText tracking-wide">¡Captura de Pantalla Guardada!</h3>
+            <p class="text-xs text-damascoGrayMuted mt-1.5 mb-5">El diseño de instalación a escala 1:1 ha sido guardado exitosamente en tu galería de Damasco.</p>
+            <button onclick="closeCaptureModal()" class="w-full bg-gray-100 hover:bg-gray-200 text-damascoDarkText font-bold text-xs tracking-wider uppercase py-3.5 rounded-2xl transition-colors duration-200">Entendido</button>
+        </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- MOTOR JAVASCRIPT: LÓGICA DE LAS 10 INTERACCIONES DINÁMICAS -->
+    <!-- ================================================================= -->
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000';
+        let isOnline = false;
+
+        // Fichas de producto
+        const PRODUCTS = {
+            tv_43: { name: 'Smart TV 43" DA+CO', price: 85.00, width: 97, height: 56, x: 50, y: 30, w: 100, h: 60, stand: true },
+            nevera: { name: 'Nevera Exclusive', price: 350.00, width: 70, height: 175, x: 70, y: 15, w: 60, h: 80, stand: false },
+            aire: { name: 'Aire Acondicionado Admiral', price: 220.00, width: 80, height: 30, x: 50, y: 40, w: 100, h: 35, stand: false },
+            laptop: { name: 'Laptop Damasco Tech', price: 450.00, width: 35, height: 24, x: 65, y: 45, w: 70, h: 45, stand: true },
+            microondas: { name: 'Microondas Admiral', price: 75.00, width: 50, height: 30, x: 60, y: 40, w: 80, h: 45, stand: true }
+        };
+
+        // Estado inicial de la página
+        let activeProductKey = 'tv_43';
+        let arTimer = null;
+        let arStream = null;
+        let mountType = 'table'; // 'table' o 'wall'
+
+        // --- GESTOR DE CONEXIÓN A LA API DE FASTAPI ---
+        async function runHealthCheck() {
+            const indicator = document.getElementById('conn-indicator');
+            const text = document.getElementById('conn-text');
+            try {
+                const res = await fetch(API_BASE + '/');
+                if (res.ok) {
+                    isOnline = true;
+                    indicator.className = "flex items-center space-x-2 bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-full transition-all duration-300";
+                    text.textContent = "Server Online";
+                    text.className = "text-[10px] font-bold tracking-wider text-emerald-600 uppercase";
+                }
+            } catch (e) {
+                isOnline = false;
+                indicator.className = "flex items-center space-x-2 bg-amber-50 border border-amber-200 px-4 py-2 rounded-full transition-all duration-300";
+                text.textContent = "Modo Offline Activo";
+                text.className = "text-[10px] font-bold tracking-wider text-amber-600 uppercase";
+            }
+        }
+        runHealthCheck();
+        setInterval(runHealthCheck, 5000);
+
+        // --- INTERACCIÓN 1: Selector de Catálogo AR ---
+        function selectProduct(key) {
+            // Sincronizar clases de botones
+            const buttons = document.querySelectorAll('.ar-selector-btn');
+            buttons.forEach(btn => {
+                btn.className = "ar-selector-btn bg-gray-50 text-damascoDarkText font-bold text-[10px] tracking-wider uppercase px-4.5 py-3 rounded-full hover:bg-gray-100 border border-gray-100 transition-all duration-300";
+            });
+            document.getElementById(`btn-${key}`).className = "ar-selector-btn bg-damascoRedMain text-white font-bold text-[10px] tracking-wider uppercase px-4.5 py-3 rounded-full shadow-sm transition-all duration-300";
+            
+            activeProductKey = key;
+            
+            // Sincronizar Ficha Métrica (Interacción 9)
+            const prod = PRODUCTS[key];
+            document.getElementById('metric-name').textContent = prod.name;
+            document.getElementById('metric-width').textContent = `${prod.width} cm`;
+            document.getElementById('metric-height').textContent = `${prod.height} cm`;
+
+            // Ejecutar calibración de nuevo
+            runARSequence();
+        }
+
+        // --- INTERACCIÓN 2, 3 & 5: Alerta de Proximidad, Calibrado Óptico e Inyección de Láser ---
+        async function runARSequence() {
+            const warning = document.getElementById('ar-warning-close');
+            const success = document.getElementById('ar-success-indicator');
+            const blueprint = document.getElementById('ar-laser-blueprint');
+            const laser = document.getElementById('ar-laser');
+            const fallback = document.getElementById('ar-fallback');
+            const video = document.getElementById('ar-camera-feed');
+            const btnRestart = document.getElementById('ar-reset-btn');
+            const btnTrigger = document.getElementById('ar-trigger-btn');
+
+            if (arTimer) clearTimeout(arTimer);
+
+            // Iniciar cámara
+            try {
+                arStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+                video.srcObject = arStream;
+                video.classList.remove('hidden');
+                fallback.classList.add('hidden');
+            } catch (err) {
+                console.warn("Feed de cámara no disponible.");
+                video.classList.add('hidden');
+                fallback.classList.remove('hidden');
+            }
+
+            // Paso 1: Mostrar alerta amarilla 'MUY CERCA'
+            warning.classList.remove('hidden');
+            success.classList.add('hidden');
+            blueprint.classList.add('hidden');
+            laser.classList.add('hidden');
+            btnRestart.classList.add('hidden');
+            btnTrigger.classList.add('hidden');
+
+            // Paso 2: Bucle dinámico por temporizador (3 segundos)
+            arTimer = setTimeout(() => {
+                warning.classList.add('hidden');
+                
+                // Calibración exitosa (Verde) y silueta
+                success.classList.remove('hidden');
+                blueprint.classList.remove('hidden');
+                laser.classList.remove('hidden');
+
+                // Sincronizar dimensiones SVG
+                const p = PRODUCTS[activeProductKey];
+                const rect = document.getElementById('blueprint-rect');
+                const stand = document.getElementById('blueprint-stand');
+                const wText = document.getElementById('blueprint-w-text');
+                const hText = document.getElementById('blueprint-h-text');
+                const desc = document.getElementById('blueprint-desc');
+
+                rect.setAttribute('x', p.x);
+                rect.setAttribute('y', p.y);
+                rect.setAttribute('width', p.w);
+                rect.setAttribute('height', p.h);
+                
+                if (p.stand && mountType === 'table') {
+                    stand.setAttribute('d', `M${p.x + (p.w / 2) - 15} ${p.y + p.h} L${p.x + (p.w / 2) + 15} ${p.y + p.h} M${p.x + (p.w / 2)} ${p.y + p.h} L${p.x + (p.w / 2)} ${p.y + p.h + 3}`);
+                } else {
+                    stand.setAttribute('d', ''); // Sin base si es pared o nevera/aire
+                }
+
+                wText.textContent = `${p.width} cm (Ancho)`;
+                hText.textContent = `${p.height} cm (Alto)`;
+                desc.textContent = p.name.toUpperCase();
+
+                // Cambiar visibilidad de botones
+                btnRestart.classList.remove('hidden');
+            }, 3000);
+        }
+
+        // Iniciar secuencia al cargar
+        runARSequence();
+
+        // --- INTERACCIÓN 6: Switch de Tipo de Montaje (Pared/Mesa) ---
+        function toggleMountType() {
+            const btn = document.getElementById('mount-toggle-btn');
+            const dot = document.getElementById('mount-toggle-dot');
+            const label = document.getElementById('toggle-label');
+
+            if (mountType === 'table') {
+                mountType = 'wall';
+                btn.classList.replace('bg-gray-200', 'bg-damascoRedMain');
+                dot.classList.add('translate-x-6');
+                label.textContent = "Soporte de Pared";
+            } else {
+                mountType = 'table';
+                btn.classList.replace('bg-damascoRedMain', 'bg-gray-200');
+                dot.classList.remove('translate-x-6');
+                label.textContent = "Base de Mesa";
+            }
+
+            // Redibujar SVG
+            const p = PRODUCTS[activeProductKey];
+            const stand = document.getElementById('blueprint-stand');
+            if (p.stand && mountType === 'table') {
+                stand.setAttribute('d', `M${p.x + (p.w / 2) - 15} ${p.y + p.h} L${p.x + (p.w / 2) + 15} ${p.y + p.h} M${p.x + (p.w / 2)} ${p.y + p.h} L${p.x + (p.w / 2)} ${p.y + p.h + 3}`);
+            } else {
+                stand.setAttribute('d', '');
+            }
+        }
+
+        // --- INTERACCIÓN 7: Ajuste de Luz Ambiental ---
+        function adjustLightFilter(val) {
+            const viewport = document.getElementById('ar-viewport');
+            // Mapear el rango del slider (1-10) a un filtro de brillo CSS (0.2 a 1)
+            const brightness = 0.2 + (val / 10) * 0.8;
+            viewport.style.filter = `brightness(${brightness})`;
+        }
+
+        // --- INTERACCIÓN 8: Capturador de Render ---
+        function captureARFrame() {
+            document.getElementById('capture-modal').classList.remove('hidden');
+        }
+        function closeCaptureModal() {
+            document.getElementById('capture-modal').classList.add('hidden');
+        }
+
+        // --- INTERACCIÓN 10: Inyección de Carrito y Redirección ---
+        function injectProductToCart() {
+            // Guardamos el electrodoméstico seleccionado en sessionStorage para pasarlo al carrito
+            const prod = PRODUCTS[activeProductKey];
+            sessionStorage.setItem('injected_product_id', activeProductKey);
+            sessionStorage.setItem('injected_product_name', prod.name);
+            sessionStorage.setItem('injected_product_price', prod.price);
+            
+            // Redirigir
+            window.location.href = '/carrito';
+        }
+    </script>
+</body>
+</html>

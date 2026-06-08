@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-[#FDFDFD]">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Damasco Sinergy - Asistente Postventa IA</title>
+    <!-- Cargamos Tailwind CSS desde su CDN oficial para el maquetado utilitario del portal -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Configuración de la extensión del tema de Tailwind para el diseño corporativo de Damasco Vzla
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        damascoRedMain: '#B42D34',  // Rojo institucional corporativo principal
+                        damascoRedDark: '#93252A',  // Rojo oscuro para el cintillo superior
+                        damascoBgLight: '#FDFDFD',  // Fondo base claro del portal
+                        damascoYellow: '#FACC15',   // Amarillo para alertas y llamadas de atención
+                        damascoDarkText: '#1E293B', // Color de fuente principal
+                        damascoGrayMuted: '#64748B' // Color de fuente secundaria
+                    },
+                    boxShadow: {
+                        'damascoCardShadow': '0 8px 30px rgba(0, 0, 0, 0.04)' // Sombra suave oficial
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts para Outfit e Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Animación para el LED del indicador de salud */
+        @keyframes led-ping {
+            0%, 100% { transform: scale(1); opacity: 0.6; }
+            50% { transform: scale(1.25); opacity: 1; }
+        }
+        .led-active {
+            animation: led-ping 2s infinite ease-in-out;
+        }
+
+        /* Estilo para las burbujas flotantes de confeti */
+        .confetti-particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            pointer-events: none;
+            border-radius: 50%;
+            animation: confetti-fall 2.5s ease-out forwards;
+        }
+        @keyframes confetti-fall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(300px) rotate(360deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="h-full text-damascoDarkText font-sans antialiased overflow-hidden flex flex-col bg-damascoBgLight">
+
+    <!-- CINTILLO SUPERIOR ROJO OSCURO CORPORATIVO -->
+    <div class="h-8 bg-damascoRedDark flex items-center justify-center text-center px-4 z-40 shrink-0">
+        <span class="text-white text-[10px] md:text-xs font-bold tracking-wider uppercase">Envío Rápido y Seguro a cualquier rincón del país</span>
+    </div>
+
+    <!-- CABECERA INSTITUCIONAL CON LOGO Y ESTADO DE RED -->
+    <header class="h-20 border-b border-gray-100 bg-white flex items-center justify-between px-8 z-30 shrink-0 shadow-sm">
+        <div class="flex items-center space-x-4">
+            <div class="h-10 w-10 rounded-full bg-gradient-to-tr from-damascoRedMain to-red-500 flex items-center justify-center shadow-md">
+                <span class="text-white font-extrabold text-2xl tracking-tighter">D</span>
+            </div>
+            <div>
+                <h1 class="text-xl font-black tracking-tight text-damascoDarkText">DAMASCO <span class="text-damascoRedMain">SINERGY</span></h1>
+                <p class="text-[9px] text-damascoGrayMuted tracking-widest uppercase font-semibold">Tecnología al servicio de tu hogar</p>
+            </div>
+        </div>
+
+        <!-- Indicador dinámico de estado del backend -->
+        <div id="conn-indicator" class="flex items-center space-x-2 bg-amber-50 border border-amber-200 px-4 py-2 rounded-full transition-all duration-300">
+            <span class="relative flex h-2 w-2">
+                <span class="led-active absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-80"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+            </span>
+            <span id="conn-text" class="text-[10px] font-bold tracking-wider text-amber-600 uppercase">Modo Offline Activo</span>
+        </div>
+    </header>
+
+    <!-- CUERPO PRINCIPAL: SIDEBAR + PANEL CENTRAL DE CONTENIDO -->
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- SIDEBAR DE NAVEGACIÓN -->
+        <aside class="w-72 border-r border-gray-100 bg-white flex flex-col justify-between shrink-0 py-8 px-4 shadow-sm">
+            <nav class="space-y-2">
+                <!-- Enrutamiento limpio a /chat (Activo en esta página) -->
+                <a href="/chat" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 bg-damascoRedMain text-white shadow-md shadow-damascoRedMain/10">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                    </svg>
+                    <span>Postventa IA</span>
+                </a>
+
+                <!-- Enrutamiento limpio a /scanner -->
+                <a href="/scanner" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 text-damascoGrayMuted hover:text-damascoRedMain hover:bg-gray-50 border border-transparent">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    <span>Escáner AR (Virtual Home)</span>
+                </a>
+
+                <!-- Enrutamiento limpio a /carrito -->
+                <a href="/carrito" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 text-damascoGrayMuted hover:text-damascoRedMain hover:bg-gray-50 border border-transparent">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                    <span>Simulador Financiero</span>
+                </a>
+
+                <!-- Enrutamiento limpio a /subasta -->
+                <a href="/subasta" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 text-damascoGrayMuted hover:text-damascoRedMain hover:bg-gray-50 border border-transparent">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                    </svg>
+                    <span>Subastas Open Box</span>
+                </a>
+            </nav>
+
+            <div class="border-t border-gray-100 pt-6">
+                <div class="bg-gray-50 border border-gray-100 rounded-2xl p-4 flex items-center space-x-3">
+                    <div class="h-9 w-9 rounded-full bg-damascoRedMain/10 flex items-center justify-center font-bold text-damascoRedMain text-sm">DM</div>
+                    <div>
+                        <h4 class="text-xs font-bold text-damascoDarkText">Damasco Tech</h4>
+                        <p class="text-[9px] text-damascoGrayMuted font-semibold uppercase">Soporte Sinergy Activo</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- PANEL CENTRAL DE CONTENIDO: CHAT CONSERJE PREMIUM -->
+        <main class="flex-1 overflow-y-auto p-8 relative flex justify-center items-start h-full">
+            <!-- Capa de brillo decorativo de fondo -->
+            <div class="absolute top-10 right-10 w-[450px] h-[450px] rounded-full bg-red-50 blur-[120px] pointer-events-none"></div>
+
+            <div class="w-full max-w-4xl z-10 grid grid-cols-1 lg:grid-cols-3 gap-6 relative">
+                
+                <!-- COLUMNA IZQUIERDA: TARJETA HISTORIAL + GARANTÍA + DRAG & DROP (1/3 Ancho) -->
+                <div class="space-y-6 lg:col-span-1">
+                    
+                    <!-- INTERACCIÓN 1: Tarjeta de Historial Fijo del Producto Comprado -->
+                    <div class="bg-white border border-gray-100 rounded-3xl p-4.5 shadow-damascoCardShadow">
+                        <h3 class="text-xs font-bold text-damascoDarkText uppercase tracking-wider mb-3.5">Última Compra</h3>
+                        <div class="flex items-center space-x-3.5">
+                            <img src="https://images.unsplash.com/photo-1593305841991-05c297ba4575?auto=format&fit=crop&w=150&q=80" alt="Smart TV 43" class="w-16 h-16 object-cover rounded-xl border border-gray-100 shrink-0">
+                            <div>
+                                <h4 class="text-xs font-bold text-damascoDarkText">Smart TV 43" DA+CO</h4>
+                                <p class="text-[10px] text-damascoGrayMuted mt-0.5">Monto: <strong>$85.00</strong></p>
+                                <span class="bg-emerald-50 border border-emerald-100 text-emerald-600 text-[8px] font-black px-2 py-0.5 rounded-full uppercase mt-1 inline-block">Entregado</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- INTERACCIÓN 9: Anillo de Cuenta Regresiva de Garantía (SVG Circular) -->
+                    <div class="bg-white border border-gray-100 rounded-3xl p-5 shadow-damascoCardShadow flex flex-col items-center">
+                        <h3 class="text-xs font-bold text-damascoDarkText uppercase tracking-wider mb-4 self-start">Garantía VIP</h3>
+                        <div class="relative w-28 h-28 flex items-center justify-center">
+                            <!-- Anillo SVG de progreso -->
+                            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                                <path class="text-gray-100" stroke-width="3" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                <path id="warranty-ring" class="text-emerald-500 transition-all duration-500" stroke-dasharray="85, 100" stroke-width="3" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                            </svg>
+                            <div class="absolute text-center">
+                                <span class="text-lg font-black text-damascoDarkText" id="warranty-days">310</span>
+                                <span class="block text-[8px] text-damascoGrayMuted uppercase tracking-wider font-semibold">Días Restantes</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- INTERACCIÓN 8: Zona Drag & Drop de Facturas con simulación OCR -->
+                    <div class="bg-white border border-gray-100 rounded-3xl p-5 shadow-damascoCardShadow">
+                        <h3 class="text-xs font-bold text-damascoDarkText uppercase tracking-wider mb-3">Registrar Factura</h3>
+                        <div id="drop-zone" ondragover="event.preventDefault(); this.classList.add('border-damascoRedMain','bg-red-50/20')" ondragleave="this.classList.remove('border-damascoRedMain','bg-red-50/20')" ondrop="handleDrop(event)" class="border-2 border-dashed border-gray-200 rounded-2xl p-5 flex flex-col items-center justify-center text-center cursor-pointer transition-colors duration-200 hover:bg-gray-50/50">
+                            <svg class="w-8 h-8 text-damascoRedMain mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                            </svg>
+                            <p class="text-[10px] text-damascoDarkText font-bold">Arrastra tu PDF de compra</p>
+                            <p class="text-[8px] text-damascoGrayMuted mt-0.5">Soporta OCR automático</p>
+                        </div>
+                        
+                        <!-- Panel de Datos Extraídos por OCR oculto inicialmente -->
+                        <div id="ocr-results" class="hidden mt-3.5 bg-gray-50 border border-gray-100 rounded-xl p-3 text-[10px] space-y-1">
+                            <p class="text-emerald-600 font-bold">✓ OCR: Factura Validada</p>
+                            <p class="text-damascoDarkText">Factura: <strong id="ocr-invoice">#DM-2026-904</strong></p>
+                            <p class="text-damascoDarkText">Fecha: <strong id="ocr-date">06/06/2026</strong></p>
+                            <p class="text-damascoDarkText">Total: <strong id="ocr-total">$85.00</strong></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COLUMNA DERECHA: VENTANA DE CHAT CONSERJE PREMIUM (2/3 Ancho) -->
+                <div class="lg:col-span-2 flex flex-col h-[670px] bg-white border border-gray-100 rounded-3xl shadow-damascoCardShadow overflow-hidden relative">
+                    <!-- Cabecera del Chatbot -->
+                    <div class="p-5 border-b border-gray-100 bg-gray-50 flex items-center justify-between z-10">
+                        <div class="flex items-center space-x-3.5">
+                            <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-damascoRedMain to-red-500 flex items-center justify-center font-bold text-white shadow-md shadow-damascoRedMain/10">IA</div>
+                            <div>
+                                <h2 class="text-sm font-bold text-damascoDarkText">Damasco Smart Concierge</h2>
+                                <p class="text-[9px] text-[#10B981] font-bold uppercase tracking-widest">Postventa Inteligente</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- INTERACCIÓN 5: Banner de Advertencia de Emergencia Eléctrica -->
+                    <div id="electricity-warning-banner" class="hidden bg-amber-500 text-white px-4 py-3 text-xs font-semibold flex items-center space-x-2.5 z-10 animate-pulse">
+                        <span>⚠️ ADVERTENCIA: Bajones de voltaje detectados. Por favor, desconecte su Smart TV y use un regulador de voltaje.</span>
+                    </div>
+
+                    <!-- Historial de Conversación con Scroll Independiente -->
+                    <div id="chat-scroller" class="flex-1 p-6 overflow-y-auto space-y-4.5 bg-gray-50/50 flex flex-col">
+                        <!-- Mensaje inicial -->
+                        <div class="flex items-start space-x-3.5 max-w-[85%]">
+                            <div class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-tr from-damascoRedMain to-red-500 flex items-center justify-center font-bold text-xs text-white">IA</div>
+                            <div class="bg-white border border-gray-100 px-4.5 py-3.5 rounded-3xl rounded-tl-none text-xs leading-relaxed text-damascoDarkText shadow-sm">
+                                <p class="mb-2">¡Hola! Qué gusto saludarte. Te felicitamos por tu reciente adquisición de la <strong>Smart TV Damasco de 43"</strong>. 📺</p>
+                                <p class="text-damascoGrayMuted mb-3">Si tienes dudas sobre las medidas del equipo o cómo encajará en tu sala, te recomiendo que uses el escáner espacial.</p>
+                                
+                                <!-- INTERACCIÓN 10: Enrutador Inteligente a /scanner -->
+                                <a href="/scanner" class="inline-flex items-center space-x-2 bg-[#B42D34] hover:bg-red-700 text-white font-extrabold px-3 py-2 rounded-xl text-[10px] tracking-wide uppercase transition-all duration-300 shadow shadow-red-700/10">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                    </svg>
+                                    <span>Validar Espacio con Escáner AR</span>
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- INTERACCIÓN 4: Reproductor de Audio Técnico de Soporte -->
+                        <div class="flex items-start space-x-3.5 max-w-[85%]">
+                            <div class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-tr from-damascoRedMain to-red-500 flex items-center justify-center font-bold text-xs text-white">IA</div>
+                            <div class="bg-white border border-gray-100 px-4.5 py-3.5 rounded-3xl rounded-tl-none text-xs leading-relaxed text-damascoDarkText shadow-sm w-full max-w-xs">
+                                <p class="text-damascoGrayMuted mb-2">Instrucciones de audio para desembalar el equipo:</p>
+                                <div class="flex items-center space-x-3 bg-gray-50 border border-gray-100 p-2.5 rounded-xl">
+                                    <button onclick="toggleAudio()" class="w-8 h-8 rounded-full bg-damascoRedMain flex items-center justify-center text-white focus:outline-none shrink-0" id="audio-btn">
+                                        <!-- Play icon -->
+                                        <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24" id="audio-icon"><path d="M8 5v14l11-7z"/></svg>
+                                    </button>
+                                    <div class="flex-1">
+                                        <div class="h-1 bg-gray-200 rounded-full overflow-hidden">
+                                            <div class="h-full bg-damascoRedMain transition-all duration-100" style="width: 0%" id="audio-progress"></div>
+                                        </div>
+                                        <div class="flex justify-between text-[8px] text-damascoGrayMuted mt-1">
+                                            <span id="audio-time">0:00</span>
+                                            <span>0:45</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- INTERACCIÓN 2: Efecto de Escritura (Typing Indicator) -->
+                    <div id="typing-pulse" class="hidden px-6 py-2.5 bg-gray-50/50 flex items-center space-x-2">
+                        <span class="text-xs text-damascoGrayMuted italic">Escribiendo</span>
+                        <div class="flex space-x-1">
+                            <div class="w-1.5 h-1.5 bg-damascoRedMain rounded-full animate-bounce" style="animation-delay: 0s"></div>
+                            <div class="w-1.5 h-1.5 bg-damascoRedMain rounded-full animate-bounce" style="animation-delay: 0.15s"></div>
+                            <div class="w-1.5 h-1.5 bg-damascoRedMain rounded-full animate-bounce" style="animation-delay: 0.3s"></div>
+                        </div>
+                    </div>
+
+                    <!-- INTERACCIÓN 3: Botones de Respuesta Rápida al pie del chat -->
+                    <div class="px-5 py-3 border-t border-gray-100 bg-gray-50 flex items-center space-x-2.5 overflow-x-auto shrink-0 scrollbar-none">
+                        <button onclick="sendQuickReply('¿Cómo activo mi garantía?')" class="bg-white hover:bg-gray-100 border border-gray-200 text-damascoDarkText text-[11px] font-bold px-3.5 py-2 rounded-full shadow-sm shrink-0 transition-colors duration-200">¿Cómo activo mi garantía?</button>
+                        <button onclick="sendQuickReply('Ver medidas en AR')" class="bg-white hover:bg-gray-100 border border-gray-200 text-damascoDarkText text-[11px] font-bold px-3.5 py-2 rounded-full shadow-sm shrink-0 transition-colors duration-200">Ver medidas en AR</button>
+                        <button onclick="sendQuickReply('Problemas con bajones de luz')" class="bg-white hover:bg-gray-100 border border-gray-200 text-damascoDarkText text-[11px] font-bold px-3.5 py-2 rounded-full shadow-sm shrink-0 transition-colors duration-200">Problemas con bajones de luz</button>
+                        <button onclick="sendQuickReply('Falla física de encendido')" class="bg-white hover:bg-gray-100 border border-gray-200 text-damascoDarkText text-[11px] font-bold px-3.5 py-2 rounded-full shadow-sm shrink-0 transition-colors duration-200">Falla física de encendido</button>
+                    </div>
+
+                    <!-- Input de envío de chat -->
+                    <form onsubmit="submitFormMessage(event)" class="p-4.5 border-t border-gray-100 bg-white flex items-center space-x-4 shrink-0">
+                        <input type="text" id="chat-input-text" placeholder="Escriba su consulta ejecutiva de postventa..." class="flex-1 bg-gray-50 border border-gray-100 rounded-2xl px-5 py-3.5 text-xs focus:outline-none focus:border-damascoRedMain text-damascoDarkText placeholder-gray-400" autocomplete="off">
+                        <button type="submit" class="bg-damascoRedMain hover:bg-red-700 text-white p-3.5 rounded-2xl transition-all duration-300 shadow-md shadow-damascoRedMain/10">
+                            <svg class="w-5 h-5 transform rotate-90" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"></path>
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- INTERACCIÓN 6: Formulario de Cita de Soporte Técnico (Modal oculto por defecto) -->
+    <div id="service-form-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white border border-gray-100 rounded-3xl p-6 w-full max-w-md shadow-2xl relative">
+            <h3 class="text-base font-extrabold text-damascoDarkText tracking-wide border-b border-gray-100 pb-3">Agendar Servicio Técnico Damasco</h3>
+            <p class="text-xs text-damascoGrayMuted mt-1 mb-4">Sede física de Las Mercedes, Caracas. Garantía de cobertura instantánea.</p>
+            
+            <form onsubmit="handleServiceSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-[10px] font-bold text-damascoDarkText uppercase tracking-wider mb-1">Nombre Completo</label>
+                    <input type="text" required class="w-full bg-gray-50 border border-gray-100 rounded-xl p-3 text-xs text-damascoDarkText focus:outline-none focus:border-damascoRedMain">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-damascoDarkText uppercase tracking-wider mb-1">Número de Serial del Equipo</label>
+                    <input type="text" required placeholder="DACO-TV-43-XXXX" class="w-full bg-gray-50 border border-gray-100 rounded-xl p-3 text-xs text-damascoDarkText focus:outline-none focus:border-damascoRedMain">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-damascoDarkText uppercase tracking-wider mb-1">Fecha de Visita</label>
+                    <input type="date" required class="w-full bg-gray-50 border border-gray-100 rounded-xl p-3 text-xs text-damascoDarkText focus:outline-none focus:border-damascoRedMain">
+                </div>
+                <div class="flex space-x-3 pt-2">
+                    <button type="button" onclick="closeServiceModal()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-damascoDarkText font-bold text-xs tracking-wide uppercase py-3.5 rounded-2xl transition-colors duration-200">Cancelar</button>
+                    <button type="submit" class="flex-1 bg-damascoRedMain hover:bg-red-700 text-white font-bold text-xs tracking-wide uppercase py-3.5 rounded-2xl transition-all duration-300">Confirmar Cita</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- INTERACCIÓN 7: Sistema CSAT de Calificación y Feedback (Modal final con estrellas) -->
+    <div id="csat-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div id="csat-card" class="bg-white border border-gray-100 rounded-3xl p-8 w-full max-w-sm text-center shadow-2xl relative overflow-hidden">
+            <!-- Contenedor del confeti en pantalla -->
+            <div id="confetti-container" class="absolute inset-0 pointer-events-none"></div>
+
+            <div class="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center text-damascoRedMain mx-auto mb-4 border border-red-100">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"></path>
+                </svg>
+            </div>
+            <h3 class="text-base font-extrabold text-damascoDarkText tracking-wide">¡Califica tu Experiencia!</h3>
+            <p class="text-xs text-damascoGrayMuted mt-1.5 mb-5">Tu opinión nos permite optimizar la garantía corporativa de Sinergy.</p>
+            
+            <!-- Estrellas interactivas -->
+            <div class="flex justify-center space-x-2.5 mb-6">
+                <button onclick="rateCSAT(1)" class="text-2xl text-gray-200 hover:scale-125 transition-transform duration-100 focus:outline-none star-btn">★</button>
+                <button onclick="rateCSAT(2)" class="text-2xl text-gray-200 hover:scale-125 transition-transform duration-100 focus:outline-none star-btn">★</button>
+                <button onclick="rateCSAT(3)" class="text-2xl text-gray-200 hover:scale-125 transition-transform duration-100 focus:outline-none star-btn">★</button>
+                <button onclick="rateCSAT(4)" class="text-2xl text-gray-200 hover:scale-125 transition-transform duration-100 focus:outline-none star-btn">★</button>
+                <button onclick="rateCSAT(5)" class="text-2xl text-gray-200 hover:scale-125 transition-transform duration-100 focus:outline-none star-btn">★</button>
+            </div>
+
+            <button onclick="closeCSATModal()" class="w-full bg-gray-100 hover:bg-gray-200 text-damascoDarkText font-bold text-xs tracking-wider uppercase py-3.5 rounded-2xl transition-colors duration-200">Cerrar Encuesta</button>
+        </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- MOTOR JAVASCRIPT: LÓGICA DE LAS 10 INTERACCIONES DINÁMICAS -->
+    <!-- ================================================================= -->
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000';
+        let isOnline = false;
+
+        // --- GESTOR DE CONEXIÓN A LA API DE FASTAPI ---
+        async function runHealthCheck() {
+            const indicator = document.getElementById('conn-indicator');
+            const text = document.getElementById('conn-text');
+            try {
+                const res = await fetch(API_BASE + '/');
+                if (res.ok) {
+                    isOnline = true;
+                    indicator.className = "flex items-center space-x-2 bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-full transition-all duration-300";
+                    text.textContent = "Server Online";
+                    text.className = "text-[10px] font-bold tracking-wider text-emerald-600 uppercase";
+                }
+            } catch (e) {
+                isOnline = false;
+                indicator.className = "flex items-center space-x-2 bg-amber-50 border border-amber-200 px-4 py-2 rounded-full transition-all duration-300";
+                text.textContent = "Modo Offline Activo";
+                text.className = "text-[10px] font-bold tracking-wider text-amber-600 uppercase";
+            }
+        }
+        runHealthCheck();
+        setInterval(runHealthCheck, 5000);
+
+        // --- INTERACCIÓN 3: Respuestas Rápidas ---
+        function sendQuickReply(text) {
+            document.getElementById('chat-input-text').value = text;
+            submitFormMessage(new Event('submit'));
+        }
+
+        // --- INTERACCIÓN 2 & 5: Procesador de Chat con Typing Indicator y Filtro de Emergencia ---
+        async function submitFormMessage(event) {
+            event.preventDefault();
+            const input = document.getElementById('chat-input-text');
+            const scroller = document.getElementById('chat-scroller');
+            const typing = document.getElementById('typing-pulse');
+            
+            const message = input.value.trim();
+            if (!message) return;
+
+            input.value = '';
+            
+            // Renderizar mensaje del usuario
+            appendBubble('user', message);
+            scroller.scrollTop = scroller.scrollHeight;
+
+            // INTERACCIÓN 5: Filtro de Emergencia Eléctrica
+            const lowerMsg = message.toLowerCase();
+            if (lowerMsg.includes('luz') || lowerMsg.includes('bajón') || lowerMsg.includes('apago') || lowerMsg.includes('electrico')) {
+                // Activar el cintillo parpadeante de advertencia eléctrica
+                document.getElementById('electricity-warning-banner').classList.remove('hidden');
+                
+                typing.classList.remove('hidden');
+                await new Promise(res => setTimeout(res, 1200));
+                typing.classList.add('hidden');
+
+                const reply = `⚠️ **ALERTA DE EMERGENCIA ELÉCTRICA**: Hemos detectado su reporte. Le sugerimos desconectar inmediatamente su Smart TV de la toma de corriente para evitar daños en la tarjeta lógica. Considere adquirir nuestro **Protector de Voltaje DA+CO ($15.00)** en la sección de simulador financiero.`;
+                appendBubble('assistant', reply);
+                scroller.scrollTop = scroller.scrollHeight;
+                return;
+            }
+
+            // Simular Typing Indicator por 1.2 segundos
+            typing.classList.remove('hidden');
+            await new Promise(res => setTimeout(res, 1200));
+            typing.classList.add('hidden');
+
+            let answer = "";
+            if (lowerMsg.includes('garantía') || lowerMsg.includes('cobertura')) {
+                answer = `Su Smart TV 43" dispone de un periodo preferencial de cobertura de 1 año. Puede ver los días restantes en su barra lateral izquierda.`;
+            } else if (lowerMsg.includes('falla') || lowerMsg.includes('daño') || lowerMsg.includes('roto') || lowerMsg.includes('no prende')) {
+                // INTERACCIÓN 6: Abrir el Formulario de Servicio Técnico si hay falla física
+                openServiceModal();
+                answer = `Lamentamos mucho el inconveniente. He desplegado el formulario de soporte técnico para coordinar una cita de revisión en nuestro taller oficial en Las Mercedes.`;
+            } else if (lowerMsg.includes('servicio') || lowerMsg.includes('calificar') || lowerMsg.includes('encuesta')) {
+                // Abrir el CSAT modal
+                openCSATModal();
+                answer = `Agradecemos su interés. He desplegado nuestra encuesta de calificación CSAT en pantalla.`;
+            } else {
+                answer = `Como cliente VIP de Damasco Sinergy, cuenta con soporte prioritario. Le sugerimos corroborar la distancia de colocación de su pantalla mediante la pestaña de **Escáner AR** para evitar inconvenientes de espacio.`;
+            }
+
+            appendBubble('assistant', answer);
+            scroller.scrollTop = scroller.scrollHeight;
+        }
+
+        // Renderiza las burbujas de diálogo
+        function appendBubble(role, text) {
+            const scroller = document.getElementById('chat-scroller');
+            const bubble = document.createElement('div');
+            
+            if (role === 'assistant') {
+                bubble.className = "flex items-start space-x-3.5 max-w-[85%]";
+                bubble.innerHTML = `
+                    <div class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-tr from-damascoRedMain to-red-500 flex items-center justify-center font-bold text-xs text-white">IA</div>
+                    <div class="bg-white border border-gray-100 px-4.5 py-3.5 rounded-3xl rounded-tl-none text-xs leading-relaxed text-damascoDarkText shadow-sm">
+                        ${text}
+                    </div>
+                `;
+            } else {
+                bubble.className = "flex items-start space-x-3.5 max-w-[85%] self-end flex-row-reverse space-x-reverse";
+                bubble.innerHTML = `
+                    <div class="w-8 h-8 shrink-0 rounded-xl bg-blue-500 flex items-center justify-center font-bold text-xs text-white">U</div>
+                    <div class="bg-blue-50 border border-blue-100 px-4.5 py-3.5 rounded-3xl rounded-tr-none text-xs leading-relaxed text-damascoDarkText shadow-sm">
+                        ${text}
+                    </div>
+                `;
+            }
+            scroller.appendChild(bubble);
+        }
+
+        // --- INTERACCIÓN 4: Reproductor de Audio Técnico ---
+        let isAudioPlaying = false;
+        let audioProgressInterval = null;
+        let audioTimeElapsed = 0;
+
+        function toggleAudio() {
+            const btn = document.getElementById('audio-btn');
+            const progress = document.getElementById('audio-progress');
+            const timeLabel = document.getElementById('audio-time');
+            const icon = document.getElementById('audio-icon');
+
+            if (isAudioPlaying) {
+                // Pause
+                isAudioPlaying = false;
+                clearInterval(audioProgressInterval);
+                icon.innerHTML = `<path d="M8 5v14l11-7z"/>`;
+            } else {
+                // Play
+                isAudioPlaying = true;
+                icon.innerHTML = `<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>`;
+                
+                audioProgressInterval = setInterval(() => {
+                    if (audioTimeElapsed < 45) {
+                        audioTimeElapsed++;
+                        const percent = (audioTimeElapsed / 45) * 100;
+                        progress.style.width = `${percent}%`;
+                        
+                        const m = Math.floor(audioTimeElapsed / 60);
+                        const s = (audioTimeElapsed % 60).toString().padStart(2, '0');
+                        timeLabel.textContent = `${m}:${s}`;
+                    } else {
+                        // Al terminar el audio
+                        isAudioPlaying = false;
+                        audioTimeElapsed = 0;
+                        progress.style.width = `0%`;
+                        timeLabel.textContent = `0:00`;
+                        icon.innerHTML = `<path d="M8 5v14l11-7z"/>`;
+                        clearInterval(audioProgressInterval);
+                    }
+                }, 1000);
+            }
+        }
+
+        // --- INTERACCIÓN 6: Formulario de Servicio Técnico ---
+        function openServiceModal() {
+            document.getElementById('service-form-modal').classList.remove('hidden');
+        }
+        function closeServiceModal() {
+            document.getElementById('service-form-modal').classList.add('hidden');
+        }
+        function handleServiceSubmit(e) {
+            e.preventDefault();
+            closeServiceModal();
+            alert("✓ Cita Agendada: Su solicitud ha sido procesada de forma exitosa en el sistema. Recibirá confirmación por SMS.");
+            
+            // Desencadenar encuesta CSAT al terminar el servicio
+            setTimeout(openCSATModal, 1000);
+        }
+
+        // --- INTERACCIÓN 7: Sistema CSAT de 5 Estrellas y Confeti ---
+        function openCSATModal() {
+            document.getElementById('csat-modal').classList.remove('hidden');
+        }
+        function closeCSATModal() {
+            document.getElementById('csat-modal').classList.add('hidden');
+        }
+        function rateCSAT(starsCount) {
+            const stars = document.querySelectorAll('.star-btn');
+            stars.forEach((s, idx) => {
+                if (idx < starsCount) {
+                    s.classList.remove('text-gray-200');
+                    s.classList.add('text-damascoYellow');
+                } else {
+                    s.classList.remove('text-damascoYellow');
+                    s.classList.add('text-gray-200');
+                }
+            });
+
+            // Detonar confeti en la tarjeta
+            triggerConfeti();
+            setTimeout(() => {
+                alert(`¡Gracias por calificarnos con ${starsCount} estrellas!`);
+                closeCSATModal();
+            }, 1200);
+        }
+
+        // Simulación de partículas de confeti cayendo dentro del modal
+        function triggerConfeti() {
+            const container = document.getElementById('confetti-container');
+            const colors = ['#B42D34', '#FACC15', '#10B981', '#0EA5E9'];
+            
+            for (let i = 0; i < 40; i++) {
+                const p = document.createElement('div');
+                p.className = 'confetti-particle';
+                p.style.left = `${Math.random() * 100}%`;
+                p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                p.style.animationDelay = `${Math.random() * 0.5}s`;
+                container.appendChild(p);
+                
+                // Limpiar elemento tras finalizar la animación
+                setTimeout(() => p.remove(), 2500);
+            }
+        }
+
+        // --- INTERACCIÓN 8: Drag & Drop de Facturas ---
+        function handleDrop(e) {
+            e.preventDefault();
+            const zone = document.getElementById('drop-zone');
+            const results = document.getElementById('ocr-results');
+            
+            zone.classList.remove('border-damascoRedMain','bg-red-50/20');
+
+            if (e.dataTransfer.files.length > 0) {
+                // Simulación de lectura OCR por 1 segundo
+                zone.innerHTML = `<p class="text-[10px] text-damascoRedMain animate-pulse font-bold">Escaneando OCR de Factura...</p>`;
+                
+                setTimeout(() => {
+                    // Restauramos la zona
+                    zone.innerHTML = `
+                        <svg class="w-8 h-8 text-damascoRedMain mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                        </svg>
+                        <p class="text-[10px] text-damascoDarkText font-bold">Arrastra tu PDF de compra</p>
+                        <p class="text-[8px] text-damascoGrayMuted mt-0.5">Soporta OCR automático</p>
+                    `;
+                    results.classList.remove('hidden');
+                }, 1200);
+            }
+        }
+    </script>
+</body>
+</html>

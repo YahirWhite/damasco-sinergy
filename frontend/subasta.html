@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-[#FDFDFD]">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Damasco Sinergy - Portal de Subastas Concurrentes</title>
+    <!-- Tailwind CSS v3 via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Configuración de la extensión del tema de Tailwind para el diseño corporativo de Damasco Vzla
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        damascoRedMain: '#B42D34',  // Rojo principal
+                        damascoRedDark: '#93252A',  // Rojo oscuro
+                        damascoBgLight: '#FDFDFD',  // Fondo claro
+                        damascoYellow: '#FACC15',   // Amarillo para acentos y líderes de puja
+                        damascoDarkText: '#1E293B', // Fuente principal
+                        damascoGrayMuted: '#64748B' // Fuente secundaria
+                    },
+                    boxShadow: {
+                        'damascoCardShadow': '0 8px 30px rgba(0, 0, 0, 0.04)' // Sombra suave oficial
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts para Outfit e Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Animación para el LED del indicador de salud */
+        @keyframes led-ping {
+            0%, 100% { transform: scale(1); opacity: 0.6; }
+            50% { transform: scale(1.25); opacity: 1; }
+        }
+        .led-active {
+            animation: led-ping 2s infinite ease-in-out;
+        }
+
+        /* Destello rojo sutil al recibir contra-ofertas */
+        @keyframes outbid-flash {
+            0%, 100% { border-color: rgba(226, 232, 240, 1); background-color: white; }
+            50% { border-color: #B42D34; background-color: rgba(180, 45, 52, 0.05); }
+        }
+        .flash-outbid-active {
+            animation: outbid-flash 0.8s ease-in-out;
+        }
+
+        /* Rotación y caída de confeti para cierres exitosos */
+        .confetti-particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            pointer-events: none;
+            border-radius: 50%;
+            animation: confetti-fall 2.5s ease-out forwards;
+        }
+        @keyframes confetti-fall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(300px) rotate(360deg); opacity: 0; }
+        }
+
+        /* Ocultar barra de desplazamiento */
+        .scrollbar-none::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-none {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        /* Animación de golpe de martillo (gavel knock) */
+        @keyframes gavel-knock {
+            0% { transform: rotate(0deg); }
+            35% { transform: rotate(-35deg); }
+            70% { transform: rotate(15deg); }
+            100% { transform: rotate(0deg); }
+        }
+        .gavel-animate {
+            animation: gavel-knock 1.2s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+        }
+    </style>
+</head>
+<body class="h-full text-damascoDarkText font-sans antialiased overflow-hidden flex flex-col bg-damascoBgLight">
+
+    <!-- CINTILLO SUPERIOR ROJO OSCURO CORPORATIVO -->
+    <div class="h-8 bg-damascoRedDark flex items-center justify-center text-center px-4 z-40 shrink-0">
+        <span class="text-white text-[10px] md:text-xs font-bold tracking-wider uppercase">Envío Rápido y Seguro a cualquier rincón del país</span>
+    </div>
+
+    <!-- CABECERA INSTITUCIONAL CON LOGO Y ESTADO DE RED -->
+    <header class="h-20 border-b border-gray-100 bg-white flex items-center justify-between px-8 z-30 shrink-0 shadow-sm">
+        <div class="flex items-center space-x-4">
+            <div class="h-10 w-10 rounded-full bg-gradient-to-tr from-damascoRedMain to-red-500 flex items-center justify-center shadow-md">
+                <span class="text-white font-extrabold text-2xl tracking-tighter">D</span>
+            </div>
+            <div>
+                <h1 class="text-xl font-black tracking-tight text-damascoDarkText">DAMASCO <span class="text-damascoRedMain">SINERGY</span></h1>
+                <p class="text-[9px] text-damascoGrayMuted tracking-widest uppercase font-semibold">Tecnología al servicio de tu hogar</p>
+            </div>
+        </div>
+
+        <!-- Indicador dinámico de estado del backend -->
+        <div id="conn-indicator" class="flex items-center space-x-2 bg-amber-50 border border-amber-200 px-4 py-2 rounded-full transition-all duration-300">
+            <span class="relative flex h-2 w-2">
+                <span class="led-active absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-80"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+            </span>
+            <span id="conn-text" class="text-[10px] font-bold tracking-wider text-amber-600 uppercase">Modo Offline Activo</span>
+        </div>
+    </header>
+
+    <!-- CUERPO PRINCIPAL: SIDEBAR + PANEL CENTRAL DE CONTENIDO -->
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- SIDEBAR DE NAVEGACIÓN -->
+        <aside class="w-72 border-r border-gray-100 bg-white flex flex-col justify-between shrink-0 py-8 px-4 shadow-sm">
+            <nav class="space-y-2">
+                <!-- Enrutamiento a /chat -->
+                <a href="/chat" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 text-damascoGrayMuted hover:text-damascoRedMain hover:bg-gray-50 border border-transparent">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                    </svg>
+                    <span>Postventa IA</span>
+                </a>
+
+                <!-- Enrutamiento a /scanner -->
+                <a href="/scanner" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 text-damascoGrayMuted hover:text-damascoRedMain hover:bg-gray-50 border border-transparent">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812-1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    <span>Escáner AR (Virtual Home)</span>
+                </a>
+
+                <!-- Enrutamiento a /carrito -->
+                <a href="/carrito" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 text-damascoGrayMuted hover:text-damascoRedMain hover:bg-gray-50 border border-transparent">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                    <span>Simulador Financiero</span>
+                </a>
+
+                <!-- Enrutamiento a /subasta (Activo) -->
+                <a href="/subasta" class="w-full flex items-center space-x-3.5 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 bg-damascoRedMain text-white shadow-md shadow-damascoRedMain/10">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                    </svg>
+                    <span>Subastas Open Box</span>
+                </a>
+            </nav>
+
+            <!-- Botón de restauración rápida de subastas -->
+            <div class="space-y-4">
+                <button onclick="resetServerSubastas()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-[10px] tracking-wider uppercase py-3.5 rounded-2xl transition-all duration-200 border border-slate-200">
+                    🔄 Resetear Subastas
+                </button>
+                <div class="border-t border-gray-100 pt-6">
+                    <div class="bg-gray-50 border border-gray-100 rounded-2xl p-4 flex items-center space-x-3">
+                        <div class="h-9 w-9 rounded-full bg-damascoRedMain/10 flex items-center justify-center font-bold text-damascoRedMain text-sm">DM</div>
+                        <div>
+                            <h4 class="text-xs font-bold text-damascoDarkText">Damasco Tech</h4>
+                            <p class="text-[9px] text-damascoGrayMuted font-semibold uppercase">Soporte Sinergy Activo</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- PANEL CENTRAL DE CONTENIDO: MULTI-SALAS DE SUBASTA PARALELA -->
+        <main class="flex-1 overflow-y-auto p-8 relative flex flex-col justify-start items-center h-full">
+            <!-- Capa decorativa radial de fondo -->
+            <div class="absolute top-10 right-10 w-[550px] h-[550px] rounded-full bg-red-50/40 blur-[130px] pointer-events-none"></div>
+
+            <div class="w-full max-w-6xl z-10 space-y-6 pb-20">
+                
+                <!-- Encabezado del módulo -->
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-gray-100 pb-5">
+                    <div>
+                        <h2 class="text-lg font-black text-damascoDarkText uppercase tracking-tight">Portal Sinergy Open Box</h2>
+                        <p class="text-xs text-damascoGrayMuted mt-1">Puja en vivo por equipos con cajas rotas o detalles estéticos de exhibición. Retiro directo en Las Mercedes.</p>
+                    </div>
+                    <div class="bg-[#B42D34]/10 border border-[#B42D34]/20 text-[#B42D34] text-[9px] font-black tracking-widest px-3 py-1.5 rounded-full uppercase mt-3 md:mt-0">
+                        ⚡ Puja Mínima +$2.00
+                    </div>
+                </div>
+
+                <!-- CONTENEDOR MULTI-SALA: INTERACCIÓN 1 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="subastas-grid">
+                    <!-- Tarjeta 1: Licuadora Admiral -->
+                    <!-- Tarjeta 2: Corneta Damasco Sound -->
+                    <!-- Tarjeta 3: Cafetera Digital -->
+                    <!-- Se inyectan y controlan dinámicamente desde JS para persistir estados e interacciones -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- MOTOR JAVASCRIPT: LÓGICA DE LAS 10 INTERACCIONES DINÁMICAS -->
+    <!-- ================================================================= -->
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000';
+        let isOnline = false;
+
+        // Estructura de datos local para fallbacks offline y sincronizaciones rápidas
+        let localSubastas = {
+            licuadora: {
+                id: 'licuadora',
+                name: 'Licuadora Admiral OpenBox',
+                current_bid: 22.00,
+                last_bidder: 'Monto Inicial',
+                time_left: 600, // 10 minutos
+                images: [
+                    'https://images.unsplash.com/photo-1578643463396-0997cb5328c1?auto=format&fit=crop&w=350&q=80', // Vista General
+                    'https://images.unsplash.com/photo-1585238342024-78d387f4a707?auto=format&fit=crop&w=350&q=80', // Detalle de vaso
+                    'https://images.unsplash.com/photo-1574269909862-7e1d70bb8078?auto=format&fit=crop&w=350&q=80'  // Detalle de caja abierta
+                ],
+                active_img_idx: 0,
+                is_user_leader: false,
+                bid_history: [
+                    { bidder: 'Soporte Damasco', amount: 22.00, time: 'Hace 5m' }
+                ]
+            },
+            speaker: {
+                id: 'speaker',
+                name: 'Corneta Damasco Sound',
+                current_bid: 15.00,
+                last_bidder: 'Monto Inicial',
+                time_left: 330, // 5m 30s
+                images: [
+                    'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?auto=format&fit=crop&w=350&q=80', // Vista General
+                    'https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=350&q=80', // Rejilla abollada
+                    'https://images.unsplash.com/photo-1608248597481-496100c80836?auto=format&fit=crop&w=350&q=80'  // Detalle del empaque
+                ],
+                active_img_idx: 0,
+                is_user_leader: false,
+                bid_history: [
+                    { bidder: 'Soporte Damasco', amount: 15.00, time: 'Hace 3m' }
+                ]
+            },
+            coffee: {
+                id: 'coffee',
+                name: 'Cafetera Digital Sinergy',
+                current_bid: 35.00,
+                last_bidder: 'Monto Inicial',
+                time_left: 765, // 12m 45s
+                images: [
+                    'https://images.unsplash.com/photo-1517256064527-09c53b2d0bc6?auto=format&fit=crop&w=350&q=80', // Vista General
+                    'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=350&q=80', // Detalle de raspadura
+                    'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=350&q=80'  // Caja golpeada
+                ],
+                active_img_idx: 0,
+                is_user_leader: false,
+                bid_history: [
+                    { bidder: 'Soporte Damasco', amount: 35.00, time: 'Hace 7m' }
+                ]
+            }
+        };
+
+        // --- GESTOR DE CONEXIÓN A LA API DE FASTAPI ---
+        async function runHealthCheck() {
+            const indicator = document.getElementById('conn-indicator');
+            const text = document.getElementById('conn-text');
+            try {
+                const res = await fetch(API_BASE + '/');
+                if (res.ok) {
+                    isOnline = true;
+                    indicator.className = "flex items-center space-x-2 bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-full transition-all duration-300";
+                    text.textContent = "Server Online";
+                    text.className = "text-[10px] font-bold tracking-wider text-emerald-600 uppercase";
+                }
+            } catch (e) {
+                isOnline = false;
+                indicator.className = "flex items-center space-x-2 bg-amber-50 border border-amber-200 px-4 py-2 rounded-full transition-all duration-300";
+                text.textContent = "Modo Offline Activo";
+                text.className = "text-[10px] font-bold tracking-wider text-amber-600 uppercase";
+            }
+        }
+
+        // --- SINCRONIZAR PUJAS DESDE EL SERVIDOR (FASTAPI) ---
+        async function syncSubastasFromServer() {
+            if (!isOnline) return;
+            try {
+                const res = await fetch(`${API_BASE}/api/subasta`);
+                if (res.ok) {
+                    const data = await res.json();
+                    
+                    // Sincronizar datos de cada producto
+                    Object.keys(data).forEach(key => {
+                        const servItem = data[key];
+                        const locItem = localSubastas[key];
+                        
+                        if (locItem) {
+                            // Si el monto de la puja cambió, actualizamos y disparamos alerta de contra-oferta si aplica
+                            if (servItem.current_bid > locItem.current_bid) {
+                                // Guardar postor e historial
+                                const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                                
+                                locItem.bid_history.unshift({
+                                    bidder: servItem.last_bidder,
+                                    amount: servItem.current_bid,
+                                    time: timeStr
+                                });
+                                if (locItem.bid_history.length > 4) locItem.bid_history.pop();
+                                
+                                // Si el postor del servidor no es el usuario real y nosotros creíamos liderar, activamos contra-oferta (Interacción 5)
+                                if (servItem.last_bidder !== "Tú (Usuario Sinergy)" && locItem.is_user_leader) {
+                                    locItem.is_user_leader = false;
+                                    triggerOutbidFlash(key);
+                                } else if (servItem.last_bidder === "Tú (Usuario Sinergy)") {
+                                    locItem.is_user_leader = true;
+                                }
+
+                                locItem.current_bid = servItem.current_bid;
+                                locItem.last_bidder = servItem.last_bidder;
+                            }
+                            
+                            // Alinear temporizador
+                            locItem.time_left = servItem.time_left;
+                        }
+                    });
+                    renderSubastas();
+                }
+            } catch (err) {
+                console.error("Error al sincronizar subastas:", err);
+            }
+        }
+
+        // Resetear servidor
+        async function resetServerSubastas() {
+            if (isOnline) {
+                try {
+                    await fetch(`${API_BASE}/api/subasta/reset`, { method: 'POST' });
+                    // Limpiar historiales locales
+                    Object.keys(localSubastas).forEach(key => {
+                        localSubastas[key].bid_history = [{ bidder: 'Soporte Damasco', amount: localSubastas[key].current_bid, time: 'Reiniciado' }];
+                        localSubastas[key].is_user_leader = false;
+                    });
+                    await syncSubastasFromServer();
+                } catch (e) {
+                    console.warn("Falla de reset remoto, aplicando reset local.");
+                    resetLocalSubastas();
+                }
+            } else {
+                resetLocalSubastas();
+            }
+        }
+
+        function resetLocalSubastas() {
+            localSubastas.licuadora.current_bid = 22.00;
+            localSubastas.licuadora.last_bidder = 'Monto Inicial';
+            localSubastas.licuadora.time_left = 600;
+            localSubastas.licuadora.is_user_leader = false;
+            localSubastas.licuadora.bid_history = [{ bidder: 'Soporte Damasco', amount: 22.00, time: 'Reiniciado' }];
+
+            localSubastas.speaker.current_bid = 15.00;
+            localSubastas.speaker.last_bidder = 'Monto Inicial';
+            localSubastas.speaker.time_left = 330;
+            localSubastas.speaker.is_user_leader = false;
+            localSubastas.speaker.bid_history = [{ bidder: 'Soporte Damasco', amount: 15.00, time: 'Reiniciado' }];
+
+            localSubastas.coffee.current_bid = 35.00;
+            localSubastas.coffee.last_bidder = 'Monto Inicial';
+            localSubastas.coffee.time_left = 765;
+            localSubastas.coffee.is_user_leader = false;
+            localSubastas.coffee.bid_history = [{ bidder: 'Soporte Damasco', amount: 35.00, time: 'Reiniciado' }];
+
+            renderSubastas();
+        }
+
+        // --- INTERACCIÓN 2: Cronómetros Regresivos Asíncronos ---
+        function runCountdownTimers() {
+            setInterval(() => {
+                Object.keys(localSubastas).forEach(key => {
+                    const item = localSubastas[key];
+                    if (item.time_left > 0) {
+                        item.time_left--;
+                        
+                        // Si llega a cero exacto en este tick local, ejecutamos cierre de martillo
+                        if (item.time_left === 0) {
+                            detonateGavelClosure(key);
+                        }
+                    }
+                });
+                updateTimerDisplays();
+            }, 1000);
+        }
+
+        function updateTimerDisplays() {
+            Object.keys(localSubastas).forEach(key => {
+                const item = localSubastas[key];
+                const timerEl = document.getElementById(`timer-${key}`);
+                if (timerEl) {
+                    if (item.time_left <= 0) {
+                        timerEl.textContent = "¡CERRADA!";
+                        timerEl.className = "text-xs font-black text-red-600";
+                    } else {
+                        const mins = Math.floor(item.time_left / 60);
+                        const secs = item.time_left % 60;
+                        timerEl.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                    }
+                }
+            });
+        }
+
+        // --- INTERACCIÓN 3: Motor Simulador de Bots Competidores ---
+        function runBotSimulator() {
+            // Cada 5 segundos, seleccionamos una subasta al azar y un bot ofrece +$2.00
+            setInterval(async () => {
+                const keys = Object.keys(localSubastas);
+                const randomKey = keys[Math.floor(Math.random() * keys.length)];
+                const item = localSubastas[randomKey];
+                
+                // Si la subasta ya cerró, no ofertar
+                if (item.time_left <= 0) return;
+
+                const botNames = ['Carlos G. (Valencia)', 'María V. (Las Mercedes)', 'Luis M. (Chacao)', 'Andreina P. (Altamira)', 'Ricardo B. (Maracaibo)'];
+                const randomBot = botNames[Math.floor(Math.random() * botNames.length)];
+
+                if (isOnline) {
+                    // Si el backend está online, enviamos el POST de la puja del bot al servidor seguro con el bloqueo concurrentemente
+                    try {
+                        const response = await fetch(`${API_BASE}/api/subasta`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                product_id: randomKey,
+                                bidder_name: randomBot,
+                                bid_increment: 2.0
+                            })
+                        });
+                        if (response.ok) {
+                            await syncSubastasFromServer();
+                        }
+                    } catch (e) {
+                        simulateBotLocal(randomKey, randomBot);
+                    }
+                } else {
+                    simulateBotLocal(randomKey, randomBot);
+                }
+            }, 5000);
+        }
+
+        // Simulación de bot offline en memoria local
+        function simulateBotLocal(key, botName) {
+            const item = localSubastas[key];
+            item.current_bid += 2.0;
+            item.last_bidder = botName;
+            
+            // Si el usuario era el líder anterior, se dispara la alerta de contra-oferta
+            if (item.is_user_leader) {
+                item.is_user_leader = false;
+                triggerOutbidFlash(key);
+            }
+
+            const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            item.bid_history.unshift({
+                bidder: botName,
+                amount: item.current_bid,
+                time: timeStr
+            });
+            if (item.bid_history.length > 4) item.bid_history.pop();
+
+            renderSubastas();
+        }
+
+        // --- INTERACCIÓN 5: Alerta Visual de Contra-Oferta ---
+        function triggerOutbidFlash(key) {
+            const card = document.getElementById(`card-${key}`);
+            if (card) {
+                card.classList.add('flash-outbid-active');
+                // Remover la clase tras la animación para permitir destellos futuros
+                setTimeout(() => {
+                    card.classList.remove('flash-outbid-active');
+                }, 800);
+            }
+        }
+
+        // --- INTERACCIÓN 7: Pujas de Usuario Escaladas (+2, +5, +10) ---
+        async function placeUserBid(key, increment) {
+            const item = localSubastas[key];
+            if (item.time_left <= 0) return;
+
+            const userName = "Tú (Usuario Sinergy)";
+
+            if (isOnline) {
+                try {
+                    const response = await fetch(`${API_BASE}/api/subasta`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            product_id: key,
+                            bidder_name: userName,
+                            bid_increment: parseFloat(increment)
+                        })
+                    });
+                    if (response.ok) {
+                        item.is_user_leader = true;
+                        await syncSubastasFromServer();
+                    }
+                } catch (e) {
+                    executeUserBidLocal(key, increment, userName);
+                }
+            } else {
+                executeUserBidLocal(key, increment, userName);
+            }
+        }
+
+        function executeUserBidLocal(key, increment, userName) {
+            const item = localSubastas[key];
+            item.current_bid += increment;
+            item.last_bidder = userName;
+            item.is_user_leader = true;
+
+            const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            item.bid_history.unshift({
+                bidder: userName,
+                amount: item.current_bid,
+                time: timeStr
+            });
+            if (item.bid_history.length > 4) item.bid_history.pop();
+
+            renderSubastas();
+        }
+
+        // --- INTERACCIÓN 6: Minicarrusel de Inspección Estética ---
+        function navigateCarousel(key, direction) {
+            const item = localSubastas[key];
+            const maxIdx = item.images.length - 1;
+            
+            if (direction === 'next') {
+                item.active_img_idx = item.active_img_idx === maxIdx ? 0 : item.active_img_idx + 1;
+            } else {
+                item.active_img_idx = item.active_img_idx === 0 ? maxIdx : item.active_img_idx - 1;
+            }
+            
+            // Sincronizar imagen del carrusel sin re-renderizar la tarjeta completa
+            document.getElementById(`img-carousel-${key}`).src = item.images[item.active_img_idx];
+            document.getElementById(`img-idx-label-${key}`).textContent = `${item.active_img_idx + 1}/${item.images.length}`;
+        }
+
+        // --- INTERACCIÓN 10: Canvas de Cierre de Martillo (Gavel Overlay) ---
+        function detonateGavelClosure(key) {
+            const item = localSubastas[key];
+            const overlay = document.getElementById(`gavel-overlay-${key}`);
+            const winnerText = document.getElementById(`gavel-winner-${key}`);
+            
+            if (overlay && winnerText) {
+                winnerText.innerHTML = `Ganador: <strong>${item.last_bidder}</strong><br>Puja Final: <strong class="text-emerald-500 font-extrabold text-sm">$${item.current_bid.toFixed(2)}</strong>`;
+                overlay.classList.remove('hidden');
+                
+                // Detonar confeti si el ganador fue el usuario real
+                if (item.is_user_leader || item.last_bidder === "Tú (Usuario Sinergy)") {
+                    triggerConfetti();
+                }
+            }
+        }
+
+        // Confeti en pantalla al ganar subastas
+        function triggerConfetti() {
+            const colors = ['#B42D34', '#93252A', '#FACC15', '#10B981', '#0EA5E9'];
+            for (let i = 0; i < 50; i++) {
+                const p = document.createElement('div');
+                p.className = 'confetti-particle';
+                p.style.left = `${Math.random() * 100}%`;
+                p.style.top = `${Math.random() * 20}%`;
+                p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                p.style.transform = `scale(${0.5 + Math.random() * 0.7})`;
+                document.body.appendChild(p);
+                setTimeout(() => p.remove(), 2500);
+            }
+        }
+
+        // --- RENDERIZACIÓN DINÁMICA DE LAS 3 TARJETAS (Interacciones 1, 4, 8, 9 & 10) ---
+        function renderSubastas() {
+            const grid = document.getElementById('subastas-grid');
+            
+            // Guardamos el índice activo de carruseles antes de limpiar para evitar parpadeos molestos
+            grid.innerHTML = '';
+
+            Object.keys(localSubastas).forEach(key => {
+                const item = localSubastas[key];
+                
+                // Crear contenedor de tarjeta
+                const card = document.createElement('div');
+                card.id = `card-${key}`;
+                // Si el usuario lidera, aplicamos borde naranja Damasco, si no borde gris standard (Interacción 8)
+                const borderClass = item.is_user_leader ? "border-2 border-amber-500 shadow-md" : "border border-gray-100 shadow-damascoCardShadow";
+                card.className = `bg-white rounded-3xl ${borderClass} overflow-hidden flex flex-col relative transition-all duration-300`;
+
+                // Badge de líder de puja (Interacción 8)
+                const leaderBadge = item.is_user_leader ? `
+                    <div class="absolute left-4 top-4 bg-gradient-to-r from-amber-500 to-amber-600 text-white text-[9px] font-black uppercase px-3 py-1.5 rounded-full tracking-wider z-20 shadow-md">
+                        👑 Líder de la Puja
+                    </div>
+                ` : '';
+
+                // Render de la tabla de las últimas 4 pujas (Interacción 4)
+                let historyRows = '';
+                item.bid_history.forEach(hist => {
+                    const highlightClass = hist.bidder === "Tú (Usuario Sinergy)" ? "text-emerald-600 font-bold" : "text-damascoDarkText";
+                    historyRows += `
+                        <tr class="border-b border-gray-50/50">
+                            <td class="py-1.5 pr-2 truncate max-w-[90px] ${highlightClass}">${hist.bidder}</td>
+                            <td class="py-1.5 text-right font-black text-damascoRedMain">$${hist.amount.toFixed(2)}</td>
+                            <td class="py-1.5 text-right text-gray-400 font-medium">${hist.time}</td>
+                        </tr>
+                    `;
+                });
+
+                // Límite de tiempo restante en formato legible
+                const mins = Math.floor(item.time_left / 60);
+                const secs = item.time_left % 60;
+                const timerStr = item.time_left <= 0 ? "¡CERRADA!" : `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                
+                // Si ya cerró, el overlay de martillo debe estar visible (Interacción 10)
+                const showGavelOverlay = item.time_left <= 0 ? '' : 'hidden';
+
+                card.innerHTML = `
+                    ${leaderBadge}
+                    
+                    <!-- INTERACCIÓN 10: Canvas de Cierre de Martillo (Overlay Oculto) -->
+                    <div id="gavel-overlay-${key}" class="${showGavelOverlay} absolute inset-0 bg-slate-900/90 backdrop-blur-xs flex flex-col items-center justify-center text-center p-6 z-30 transition-all duration-500">
+                        <div class="text-6xl mb-4.5 gavel-animate filter drop-shadow">🔨</div>
+                        <h4 class="text-white font-extrabold text-sm tracking-widest uppercase">¡SUBASTA CONCLUIDA!</h4>
+                        <p id="gavel-winner-${key}" class="text-xs text-slate-300 mt-2 leading-relaxed font-semibold">
+                            Ganador: <strong>${item.last_bidder}</strong><br>
+                            Puja Final: <span class="text-emerald-400 font-black text-sm">$${item.current_bid.toFixed(2)}</span>
+                        </p>
+                    </div>
+
+                    <!-- Cabecera de la Tarjeta con Cronómetro Regresivo -->
+                    <div class="p-4 bg-gray-50 flex items-center justify-between border-b border-gray-100 z-10 shrink-0">
+                        <span class="text-[9px] text-damascoGrayMuted uppercase tracking-wider font-extrabold">Open Box</span>
+                        <div class="flex items-center space-x-2 bg-white px-3 py-1 rounded-full border border-gray-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-red-600 animate-ping"></span>
+                            <span id="timer-${key}" class="text-xs font-black text-damascoRedMain tracking-widest">${timerStr}</span>
+                        </div>
+                    </div>
+
+                    <!-- INTERACCIÓN 6: Galería de Inspección de Detalles Estéticos -->
+                    <div class="relative w-full aspect-video bg-gray-950 overflow-hidden shrink-0">
+                        <img id="img-carousel-${key}" src="${item.images[item.active_img_idx]}" alt="Detalle" class="w-full h-full object-cover">
+                        
+                        <!-- Controles del carrusel -->
+                        <button onclick="navigateCarousel('${key}', 'prev')" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/80 hover:bg-white text-damascoDarkText flex items-center justify-center shadow focus:outline-none transition-all z-10">
+                            ‹
+                        </button>
+                        <button onclick="navigateCarousel('${key}', 'next')" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/80 hover:bg-white text-damascoDarkText flex items-center justify-center shadow focus:outline-none transition-all z-10">
+                            ›
+                        </button>
+                        
+                        <!-- Indicador de página del carrusel -->
+                        <span id="img-idx-label-${key}" class="absolute bottom-2 right-3.5 bg-black/60 text-white text-[8px] font-black tracking-wider px-2 py-0.5 rounded-md">
+                            ${item.active_img_idx + 1}/${item.images.length}
+                        </span>
+                    </div>
+
+                    <!-- Contenido Informativo y Puja Actual -->
+                    <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+                        <div>
+                            <h3 class="text-xs font-extrabold text-damascoDarkText leading-tight">${item.name}</h3>
+                            <div class="flex items-center space-x-2.5 mt-2">
+                                <span class="text-lg font-black text-damascoRedMain">$${item.current_bid.toFixed(2)}</span>
+                                <span class="text-[9px] text-damascoGrayMuted uppercase tracking-wider font-semibold">Puja Actual</span>
+                            </div>
+                        </div>
+
+                        <!-- INTERACCIÓN 4: Tabla de Historial de Pujas Recientes -->
+                        <div class="bg-gray-50 border border-gray-100 rounded-2xl p-3.5 text-[9px]">
+                            <h4 class="font-extrabold text-damascoDarkText uppercase tracking-wider mb-2 border-b border-gray-100 pb-1">Últimas Ofertas</h4>
+                            <table class="w-full text-left table-fixed">
+                                <thead>
+                                    <tr class="text-gray-400 font-bold border-b border-gray-100">
+                                        <th class="pb-1 w-1/2">Postor</th>
+                                        <th class="pb-1 text-right w-1/4">Puja</th>
+                                        <th class="pb-1 text-right w-1/4">Hora</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${historyRows}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- INTERACCIÓN 9: Widget de Geolocalización de Retiro -->
+                        <div onclick="showRetiroAlert()" class="bg-gradient-to-r from-red-50/20 to-gray-50 border border-gray-100 p-3 rounded-2xl flex items-center space-x-3.5 cursor-pointer hover:border-[#B42D34]/30 transition-colors">
+                            <span class="text-base text-damascoRedMain shrink-0">📍</span>
+                            <div class="min-w-0">
+                                <h4 class="text-[9px] font-bold text-damascoDarkText">Retiro: Sede Las Mercedes</h4>
+                                <p class="text-[8px] text-damascoGrayMuted truncate font-medium">Límite de retiro: 48 horas post-cierre de subasta.</p>
+                            </div>
+                        </div>
+
+                        <!-- INTERACCIÓN 7: Botones de Incremento Escalonado -->
+                        <div class="grid grid-cols-3 gap-2 shrink-0 pt-1">
+                            <button onclick="placeUserBid('${key}', 2.0)" class="bg-[#B42D34] hover:bg-red-700 text-white font-extrabold text-[9px] tracking-wider uppercase py-2.5 rounded-xl transition-all shadow shadow-red-700/10">+$2</button>
+                            <button onclick="placeUserBid('${key}', 5.0)" class="bg-[#B42D34] hover:bg-red-700 text-white font-extrabold text-[9px] tracking-wider uppercase py-2.5 rounded-xl transition-all shadow shadow-red-700/10">+$5</button>
+                            <button onclick="placeUserBid('${key}', 10.0)" class="bg-[#B42D34] hover:bg-red-700 text-white font-extrabold text-[9px] tracking-wider uppercase py-2.5 rounded-xl transition-all shadow shadow-red-700/10">+$10</button>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Widget de geolocalización
+        function showRetiroAlert() {
+            alert("📍 Sede Las Mercedes: Av. Principal de Las Mercedes, Edif. Damasco, Caracas.\nHorario: 9:00 AM a 7:00 PM.");
+        }
+
+        // --- INICIALIZACIÓN ---
+        window.addEventListener('DOMContentLoaded', () => {
+            runHealthCheck();
+            setInterval(runHealthCheck, 5000);
+            
+            // Sincronizar periódicamente con el backend las pujas seguras (concurrencia lock)
+            syncSubastasFromServer();
+            setInterval(syncSubastasFromServer, 2000);
+
+            // Iniciar timers regresivos
+            runCountdownTimers();
+
+            // Iniciar simulador de bots automáticos
+            runBotSimulator();
+
+            // Primera renderización inicial
+            renderSubastas();
+        });
+    </script>
+</body>
+</html>
