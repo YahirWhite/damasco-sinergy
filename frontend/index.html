@@ -324,10 +324,13 @@
 </head>
 <body class="theme-dark h-full font-sans antialiased overflow-hidden flex transition-colors duration-300">
 
+    <!-- Backdrop de la Barra Lateral para Móviles -->
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 hidden transition-opacity duration-300 opacity-0 lg:hidden"></div>
+
     <!-- ================================================================= -->
     <!-- 1. BARRA LATERAL IZQUIERDA (REFINAMIENTO HUMANO CON ICONOS SVG) -->
     <!-- ================================================================= -->
-    <aside class="sidebar-bar w-72 border-r flex flex-col justify-between shrink-0 py-8 px-4 z-40 transition-colors duration-300">
+    <aside id="sidebar-bar" class="sidebar-bar w-72 border-r flex flex-col justify-between shrink-0 py-8 px-4 z-50 transition-all duration-300 fixed inset-y-0 left-0 -translate-x-full lg:relative lg:translate-x-0">
         <div class="space-y-8">
             <!-- Logotipo oficial y tipografía limpia brillante -->
             <div class="flex items-center space-x-3.5 px-2">
@@ -418,41 +421,48 @@
         <!-- ================================================================= -->
         <!-- HEADER PRINCIPAL (TOGGLE DE TEMAS Y DISPOSITIVOS) -->
         <!-- ================================================================= -->
-        <header class="header-bar h-20 border-b flex items-center justify-between px-8 shrink-0 transition-colors duration-300">
+        <header class="header-bar h-20 border-b flex items-center justify-between px-4 sm:px-8 shrink-0 transition-colors duration-300">
             <div class="flex items-center space-x-3">
-                <span class="text-xs font-black uppercase tracking-widest text-muted">Dashboard de Presentación</span>
-                <span class="text-slate-600">/</span>
+                <!-- Botón Menú Hamburguesa para Móvil -->
+                <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-xl text-muted hover:bg-slate-800/30 focus:outline-none mr-1" id="mobile-menu-btn" title="Menú">
+                    <svg class="w-5.5 h-5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+                <span class="text-xs font-black uppercase tracking-widest text-muted hidden md:inline">Dashboard de Presentación</span>
+                <span class="text-slate-600 hidden md:inline">/</span>
                 <span id="route-breadcrumb" class="text-xs font-extrabold uppercase text-main">Postventa IA Chat</span>
             </div>
 
             <!-- Controladores Centrales: Selector Móvil vs. Web y Selector de Temas -->
-            <div class="flex items-center space-x-6">
+            <div class="flex items-center space-x-2 sm:space-x-6">
                 <!-- Selector de Dispositivos (Móvil vs Web) -->
                 <div class="flex bg-slate-900/50 p-1 rounded-xl border border-slate-800" id="device-selector-wrapper">
                     <button onclick="setDeviceView('mobile')" id="btn-device-mobile" class="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all duration-300 bg-damasco-red-main text-white">
                         <svg class="w-3.5 h-3.5 inline mr-1 text-white" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
-                        <span>Vista Móvil</span>
+                        <span class="hidden md:inline">Vista Móvil</span>
                     </button>
                     <button onclick="setDeviceView('web')" id="btn-device-web" class="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all duration-300 text-slate-400 hover:text-white">
                         <svg class="w-3.5 h-3.5 inline mr-1 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="2" y1="20" x2="22" y2="20"></line><line x1="12" y1="17" x2="12" y2="20"></line></svg>
-                        <span>Vista Web</span>
+                        <span class="hidden md:inline">Vista Web</span>
                     </button>
                 </div>
 
                 <!-- Toggle de Tema (Claro / Oscuro) -->
                 <button onclick="toggleTheme()" class="bg-slate-900/50 p-2.5 rounded-xl border border-slate-800 hover:border-slate-600 transition-all text-slate-300 focus:outline-none flex items-center justify-center" id="theme-toggle-btn" title="Alternar Tema">
-                    <span id="theme-btn-text" class="flex items-center space-x-1.5"><svg class="w-3.5 h-3.5 inline mr-1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>Dark Mode</span>
+                    <span id="theme-btn-text" class="flex items-center space-x-1.5"><svg class="w-3.5 h-3.5 inline mr-1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg><span class="hidden md:inline">Dark Mode</span></span>
                 </button>
-            </div>
         </header>
 
         <!-- ================================================================= -->
         <!-- CONTENEDOR CENTRAL DE SIMULACIÓN -->
         <!-- ================================================================= -->
-        <div class="flex-1 overflow-y-auto p-8 relative flex flex-col justify-start items-center space-y-6">
+        <div class="flex-1 overflow-y-auto p-4 sm:p-8 relative flex flex-col justify-start items-center space-y-6">
             
             <!-- CONTENEDOR FLOTANTE DISCRETO: SLIDE INSIGHT (En Tercera Persona) -->
-            <div class="w-full max-w-5xl bg-gradient-to-r from-slate-900/80 to-slate-900/40 border border-slate-800 rounded-3xl p-5 shadow-lg backdrop-blur-md transition-all duration-300 shrink-0" id="slide-insight-box">
+            <div class="w-full max-w-5xl bg-gradient-to-r from-slate-900/80 to-slate-900/40 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-lg backdrop-blur-md transition-all duration-300 shrink-0" id="slide-insight-box">
                 <div class="flex items-start space-x-3.5">
                     <div class="w-9 h-9 rounded-xl bg-slate-950 flex items-center justify-center text-damasco-red-main shrink-0 text-sm border border-slate-800/80 font-bold">
                         <svg class="w-4 h-4 text-damasco-red-main" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>
@@ -1493,6 +1503,31 @@
             setDeviceView(appState.deviceView);
         }
 
+        // --- CONTROL RESPONSIVO DE LA BARRA LATERAL (Móvil) ---
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar-bar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (!sidebar || !backdrop) return;
+            
+            if (sidebar.classList.contains('-translate-x-full')) {
+                sidebar.classList.remove('-translate-x-full');
+                sidebar.classList.add('translate-x-0');
+                backdrop.classList.remove('hidden');
+                setTimeout(() => {
+                    backdrop.classList.remove('opacity-0');
+                    backdrop.classList.add('opacity-100');
+                }, 50);
+            } else {
+                sidebar.classList.remove('translate-x-0');
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.remove('opacity-100');
+                backdrop.classList.add('opacity-0');
+                setTimeout(() => {
+                    backdrop.classList.add('hidden');
+                }, 300);
+            }
+        }
+
         // --- SISTEMA CRÍTICO DE TEMAS (Modo Claro / Modo Oscuro) ---
         function toggleTheme() {
             const body = document.body;
@@ -1501,11 +1536,11 @@
             if (appState.activeTheme === 'dark') {
                 appState.activeTheme = 'light';
                 body.className = "theme-light h-full font-sans antialiased overflow-hidden flex transition-colors duration-300";
-                btnText.innerHTML = `<svg class="w-3.5 h-3.5 inline mr-1 text-slate-800" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>Light Mode`;
+                btnText.innerHTML = `<svg class="w-3.5 h-3.5 inline mr-1 text-slate-800" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg><span class="hidden md:inline">Light Mode</span>`;
             } else {
                 appState.activeTheme = 'dark';
                 body.className = "theme-dark h-full font-sans antialiased overflow-hidden flex transition-colors duration-300";
-                btnText.innerHTML = `<svg class="w-3.5 h-3.5 inline mr-1 text-white" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>Dark Mode`;
+                btnText.innerHTML = `<svg class="w-3.5 h-3.5 inline mr-1 text-white" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg><span class="hidden md:inline">Dark Mode</span>`;
             }
         }
 
@@ -2961,6 +2996,12 @@
                 const targetView = navButton.getAttribute('data-target');
                 console.log('Navigating to:', targetView);
                 navigateToRoute(targetView);
+
+                // Cerrar barra lateral móvil si está abierta al navegar
+                const sidebar = document.getElementById('sidebar-bar');
+                if (sidebar && sidebar.classList.contains('translate-x-0')) {
+                    toggleMobileSidebar();
+                }
             }
         });
 

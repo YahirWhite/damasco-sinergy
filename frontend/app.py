@@ -264,8 +264,13 @@ with tab4:
         response = requests.get(API_SUBASTA)
         if response.status_code == 200:
             subasta_data = response.json()
-            current_bid = subasta_data["current_bid"]
-            min_next_bid = subasta_data["min_next_bid"]
+            if isinstance(subasta_data, dict) and "licuadora" in subasta_data:
+                licuadora_info = subasta_data["licuadora"]
+            else:
+                licuadora_info = subasta_data
+            
+            current_bid = licuadora_info.get("current_bid", 22.0)
+            min_next_bid = current_bid + 2.0
             
             # Tarjeta de Producto Premium para la Licuadora Admiral
             st.markdown(
@@ -290,7 +295,7 @@ with tab4:
             
             with col_puja:
                 if st.button("🔨 Ofertar +$2.00", use_container_width=True):
-                    post_res = requests.post(API_SUBASTA)
+                    post_res = requests.post(API_SUBASTA, json={"product_id": "licuadora", "bidder_name": "Tú (Streamlit App)", "bid_increment": 2.0})
                     if post_res.status_code == 200:
                         st.toast("¡Puja registrada exitosamente!", icon="🎉")
                         st.rerun()
